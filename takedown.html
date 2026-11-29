@@ -41,7 +41,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .app.finished .bar, .app.finished .progress { display: none; }
 
 .stage { position: relative; flex: 1; overflow: hidden; }
-.step { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 7vh 24px calc(36px + env(safe-area-inset-bottom, 0px)); }
+.step { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6vh 24px calc(36px + env(safe-area-inset-bottom, 0px)); }
 .step-in { max-width: 440px; margin: 0 auto; }
 .step.in-first { animation: rise .7s var(--ease) both; }
 .step.in-fwd  { animation: inFwd .45s var(--ease) both; }
@@ -65,7 +65,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .input:focus { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.5); }
 .input::placeholder { color: var(--t3); }
 .input[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--red); }
-textarea.input { height: auto; min-height: 132px; padding: 14px 16px; resize: none; line-height: 1.45; }
+textarea.input { height: auto; min-height: 168px; padding: 14px 16px; resize: none; line-height: 1.45; }
 .err { color: var(--red); font-size: 14px; margin: 10px 4px 0; line-height: 1.4; }
 .err:empty { display: none; }
 .err small { display: block; margin-top: 4px; font-size: 12px; color: var(--t3); word-break: break-word; }
@@ -91,11 +91,33 @@ textarea.input { height: auto; min-height: 132px; padding: 14px 16px; resize: no
 .opt svg { width: 20px; height: 20px; flex-shrink: 0; opacity: 0; transform: scale(0.6); transition: opacity .2s ease, transform .3s var(--ease); }
 .opt[aria-checked="true"] svg { opacity: 1; transform: none; }
 
+.tips { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--s1); font-size: 14px; line-height: 1.5; color: var(--t2); }
+.tips b { display: block; margin-bottom: 4px; color: #fff; font-weight: 600; }
+.tips li { margin: 3px 0 0 18px; }
+.meter { display: flex; justify-content: space-between; margin: 8px 4px 0; font-size: 13px; color: var(--t3); }
+.meter.ok span:last-child { color: var(--green); }
+
+.doc { margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--s1); box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .25s ease; }
+.doc.ok { box-shadow: inset 0 0 0 1.5px rgba(48,209,88,0.55); }
+.doc-h { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; }
+.req { font-size: 12px; font-weight: 600; color: var(--red); }
+.doc.ok .req { color: var(--green); }
+.doc p { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--t2); }
+.doc-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.doc-name { flex: 1; min-width: 0; font-size: 14px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc.ok .doc-name { color: #fff; }
+.pill { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 15px; font-weight: 500; flex-shrink: 0; transition: transform .3s var(--ease); }
+.pill:active { transform: scale(0.96); }
+.pill.rm { color: var(--red); }
+.doc input[type=file] { display: none; }
+.fine { margin-top: 12px; font-size: 13px; color: var(--t3); text-align: center; }
+
 .rrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; width: 100%; padding: 13px 16px; text-align: left; transition: background-color .15s ease; }
 .rrow + .rrow { border-top: 0.5px solid var(--sep); }
 .rrow:active { background: rgba(255,255,255,0.08); }
 .rk { font-size: 15px; color: var(--t2); flex-shrink: 0; }
 .rv { font-size: 15px; text-align: right; min-width: 0; word-break: break-word; }
+.rv.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .warn { margin-top: 16px; padding: 13px 15px; border-radius: 14px; background: rgba(255,69,58,0.12); font-size: 14px; line-height: 1.5; color: rgba(255,255,255,0.9); }
 .warn strong { color: var(--red); font-weight: 600; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 13px 16px; background: var(--s1); border-radius: 14px; font-size: 15px; line-height: 1.4; cursor: pointer; }
@@ -116,7 +138,7 @@ textarea.input { height: auto; min-height: 132px; padding: 14px 16px; resize: no
 
 @media (hover: hover) and (pointer: fine) {
   .opt:hover, .rrow:hover { background: rgba(255,255,255,0.05); }
-  .icon-btn:hover { background: rgba(120,120,128,0.36); }
+  .icon-btn:hover, .pill:hover { background: rgba(120,120,128,0.36); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
@@ -148,17 +170,12 @@ var FORM_ENDPOINT = "https://formsubmit.co/ajax/fourfourfourbrand444@gmail.com";
 var WEB3FORMS_KEY = "f815b815-ea91-4cdf-b5b2-27c80f8f3ee4";
 var HOME_URL = "home.html";
 
-var REASONS = [
-  "Copyright issue or dispute",
-  "Wrong version uploaded",
-  "Switching distributor",
-  "Agreement expired",
-  "Label or management request",
-  "Artist decision",
-  "Other"
-];
+var MIN_REASON = 40;                       /* characters the typed reason must have */
+var MAX_FILE_MB = 10;
+var FILE_EXT = ["pdf", "jpg", "jpeg", "png"];
 
-var A = { artist: "", title: "", upc: "", reason: "", scope: "", stores: "", email: "", details: "", confirm: false };
+var A = { artist: "", title: "", upc: "", scope: "", stores: "", email: "", reason: "", confirm: false,
+          files: { beat: null, song: null }, urls: { beat: null, song: null } };
 
 var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
@@ -170,15 +187,14 @@ var DEFS = {
   upc:     { q: "What’s the UPC code?", hint: "Find it in My Releases, under Identifiers.", kind: "text", key: "upc", ph: "UPC code", ac: "off", mode: "numeric",
              clean: function (v) { return v.replace(/[\s-]/g, ""); },
              check: function (v) { return /^\d{12,14}$/.test(v) ? "" : "Enter the UPC code, 12 to 14 digits."; } },
-  reason:  { q: "Why are you removing it?", kind: "choice", key: "reason",
-             options: REASONS.map(function (r) { return { v: r, t: r }; }) },
   scope:   { q: "Where should it be removed?", kind: "choice", key: "scope",
              options: [ { v: "All stores", t: "All stores", s: "Recommended" }, { v: "Specific stores", t: "Specific stores", s: "You’ll name them next" } ] },
   stores:  { q: "Which stores?", hint: "Type the store names, separated by commas.", kind: "text", key: "stores", ph: "Spotify, Boomplay", ac: "off",
              check: function (v) { return v.length >= 2 ? "" : "Enter at least one store name."; } },
   email:   { q: "What’s your email?", hint: "We’ll contact you here about this request.", kind: "text", key: "email", ph: "name@example.com", ac: "email", type: "email", mode: "email",
              check: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "Enter a valid email address."; } },
-  details: { q: "Anything else we should know?", hint: "Optional.", kind: "area", key: "details", ph: "Add a note" },
+  reason:  { q: "Why are you requesting this takedown?", kind: "reason", key: "reason" },
+  docs:    { q: "Prove you own the rights", kind: "docs" },
   review:  { kind: "review" }
 };
 
@@ -187,13 +203,21 @@ var stage = document.getElementById("stage");
 var backBtn = document.getElementById("backBtn");
 
 function stepList() {
-  var s = ["artist", "title", "upc", "reason", "scope"];
+  var s = ["artist", "title", "upc", "scope"];
   if (A.scope === "Specific stores") s.push("stores");
-  s.push("email", "details", "review");
+  s.push("email", "reason", "docs", "review");
   return s;
 }
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function ready() { return Date.now() - renderedAt > 350; }   /* ignores accidental double taps right after a slide */
+function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function checkFile(f) {
+  var ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (FILE_EXT.indexOf(ext) < 0) return "Upload a PDF, JPG or PNG file.";
+  if (!f.size) return "That file is empty. Choose another one.";
+  if (f.size > MAX_FILE_MB * 1048576) return "That file is over " + MAX_FILE_MB + " MB. Upload a smaller one.";
+  return "";
+}
 
 function render(dir) {
   var list = stepList(), name = list[idx], def = DEFS[name];
@@ -217,16 +241,35 @@ function render(dir) {
   if (dir) { setTimeout(function () { var f = el.querySelector("input[type=text],input[type=email],textarea"); if (f) f.focus({ preventScroll: true }); }, 380); }
 }
 
+function docCard(k, title, text) {
+  return '<div class="doc" data-doc="' + k + '"><div class="doc-h"><span>' + title + '</span><span class="req">Required</span></div><p>' + text + '</p>' +
+    '<div class="doc-row"><span class="doc-name"></span><button class="pill pick" type="button">Choose file</button><button class="pill rm" type="button" style="display:none">Remove</button></div>' +
+    '<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><div class="err" role="alert"></div></div>';
+}
+
 function body(name, def) {
-  if (def.kind === "text" || def.kind === "area") {
-    var v = esc(A[def.key]);
-    var field = def.kind === "area"
-      ? '<textarea class="input" id="f" placeholder="' + esc(def.ph) + '" rows="4">' + v + "</textarea>"
-      : '<input class="input" id="f" type="' + (def.type || "text") + '" value="' + v + '" placeholder="' + esc(def.ph) + '" autocomplete="' + (def.ac || "off") + '"' +
-        (def.mode ? ' inputmode="' + def.mode + '"' : "") + ' autocapitalize="' + (def.type === "email" || def.mode ? "off" : "words") + '" spellcheck="false" enterkeyhint="next">';
+  if (def.kind === "text") {
+    var field = '<input class="input" id="f" type="' + (def.type || "text") + '" value="' + esc(A[def.key]) + '" placeholder="' + esc(def.ph) + '" autocomplete="' + (def.ac || "off") + '"' +
+      (def.mode ? ' inputmode="' + def.mode + '"' : "") + ' autocapitalize="' + (def.type === "email" || def.mode ? "off" : "words") + '" spellcheck="false" enterkeyhint="next">';
     return '<form id="stepForm" novalidate><h1 class="q">' + def.q + "</h1>" + (def.hint ? '<p class="hint">' + def.hint + "</p>" : "") +
       '<div class="field">' + field + '<div class="err" id="err" role="alert"></div></div>' +
-      '<button class="btn" id="go" type="submit">' + (def.kind === "area" && !A.details ? "Skip" : "Continue") + "</button></form>";
+      '<button class="btn" id="go" type="submit">Continue</button></form>';
+  }
+  if (def.kind === "reason") {
+    return '<form id="stepForm" novalidate><h1 class="q">' + def.q + "</h1>" +
+      '<p class="hint">Tell us in your own words why this release must be removed. A clear, honest explanation helps us approve your request faster. Vague answers are sent back.</p>' +
+      '<div class="tips"><b>Please include</b><ul><li>What happened, in plain terms</li><li>Why you are the person with the right to remove it</li><li>Any dates, labels, producers or other people involved</li></ul></div>' +
+      '<div class="field" style="margin-top:18px"><textarea class="input" id="f" maxlength="1000" placeholder="Type your reason here">' + esc(A.reason) + '</textarea>' +
+      '<div class="meter" id="meter"><span>Minimum ' + MIN_REASON + ' characters</span><span id="mc"></span></div><div class="err" id="err" role="alert"></div></div>' +
+      '<button class="btn" id="go" type="submit">Continue</button></form>';
+  }
+  if (def.kind === "docs") {
+    return '<form id="stepForm" novalidate><h1 class="q">' + def.q + "</h1>" +
+      '<p class="hint">We only remove a release at the request of the person who holds the rights. Upload both documents below. Each one must show your name or company and the beat or song it covers. Requests missing either document are not processed.</p>' +
+      docCard("beat", "Beat license", "The license or purchase receipt for the beat. If you made the beat yourself, upload your producer agreement or other proof that you own it.") +
+      docCard("song", "Song license", "Your song license or ownership document, such as a signed agreement, split sheet or copyright registration that shows you hold the rights.") +
+      '<p class="fine">PDF, JPG or PNG, up to ' + MAX_FILE_MB + ' MB each</p>' +
+      '<button class="btn" id="go" type="submit" disabled>Continue</button></form>';
   }
   if (def.kind === "choice") {
     var opts = def.options.map(function (o) {
@@ -235,29 +278,24 @@ function body(name, def) {
     }).join("");
     return '<h1 class="q">' + def.q + '</h1><div class="list" role="radiogroup" aria-label="' + esc(def.q) + '">' + opts + "</div>";
   }
-  var rows = [
-    ["Artist", "artist", A.artist], ["Release", "title", A.title], ["UPC", "upc", A.upc], ["Reason", "reason", A.reason],
-    ["Remove from", "scope", A.scope]
-  ];
+  var rows = [["Artist", "artist", A.artist], ["Release", "title", A.title], ["UPC", "upc", A.upc], ["Remove from", "scope", A.scope]];
   if (A.scope === "Specific stores") rows.push(["Stores", "stores", A.stores]);
   rows.push(["Email", "email", A.email]);
-  if (A.details) rows.push(["Note", "details", A.details]);
-  var rr = rows.map(function (r) { return '<button class="rrow" type="button" data-edit="' + r[1] + '"><span class="rk">' + r[0] + '</span><span class="rv">' + esc(r[2]) + "</span></button>"; }).join("");
+  rows.push(["Reason", "reason", A.reason, true]);
+  rows.push(["Beat license", "docs", A.files.beat ? A.files.beat.name : ""]);
+  rows.push(["Song license", "docs", A.files.song ? A.files.song.name : ""]);
+  var rr = rows.map(function (r) { return '<button class="rrow" type="button" data-edit="' + r[1] + '"><span class="rk">' + r[0] + '</span><span class="rv' + (r[3] ? " clamp" : "") + '">' + esc(r[2]) + "</span></button>"; }).join("");
   return '<h1 class="q">Review your request</h1><div class="list">' + rr + "</div>" +
     '<div class="warn"><strong>This can’t be undone.</strong> A removed release can’t be reinstated with the same ISRC or release date.</div>' +
-    '<label class="toggle"><span>I’m the owner or authorized representative of this release.</span><input type="checkbox" id="ok"' + (A.confirm ? " checked" : "") + '><span class="sw"></span></label>' +
+    '<label class="toggle"><span>I’m the owner or authorized representative of this release, and the documents I uploaded are genuine.</span><input type="checkbox" id="ok"' + (A.confirm ? " checked" : "") + '><span class="sw"></span></label>' +
     '<div class="err" id="sendErr" role="alert"></div>' +
     '<button class="btn danger" id="send" type="button"' + (A.confirm ? "" : " disabled") + ">Request takedown</button>";
 }
 
 function wire(el, name, def) {
-  if (def.kind === "text" || def.kind === "area") {
-    var f = el.querySelector("#f"), err = el.querySelector("#err"), go = el.querySelector("#go");
-    if (def.kind === "area") {
-      f.addEventListener("input", function () { go.textContent = f.value.trim() ? "Continue" : "Skip"; });
-    } else {
-      f.addEventListener("input", function () { f.removeAttribute("aria-invalid"); err.textContent = ""; });
-    }
+  if (def.kind === "text") {
+    var f = el.querySelector("#f"), err = el.querySelector("#err");
+    f.addEventListener("input", function () { f.removeAttribute("aria-invalid"); err.textContent = ""; });
     el.querySelector("#stepForm").addEventListener("submit", function (e) {
       e.preventDefault();
       if (!ready()) return;
@@ -266,6 +304,54 @@ function wire(el, name, def) {
       var msg = def.check ? def.check(v) : "";
       if (msg) { f.setAttribute("aria-invalid", "true"); err.textContent = msg; f.focus(); return; }
       A[def.key] = v;
+      advance();
+    });
+  } else if (def.kind === "reason") {
+    var r = el.querySelector("#f"), rerr = el.querySelector("#err"), meter = el.querySelector("#meter"), mc = el.querySelector("#mc");
+    function count() {
+      var n = r.value.trim().length;
+      mc.textContent = n + " / " + MIN_REASON;
+      meter.classList.toggle("ok", n >= MIN_REASON);
+    }
+    count();
+    r.addEventListener("input", function () { r.removeAttribute("aria-invalid"); rerr.textContent = ""; count(); });
+    el.querySelector("#stepForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!ready()) return;
+      var v = r.value.trim();
+      if (v.length < MIN_REASON) { r.setAttribute("aria-invalid", "true"); rerr.textContent = "Please write at least " + MIN_REASON + " characters so we understand your request."; r.focus(); return; }
+      A.reason = v;
+      advance();
+    });
+  } else if (def.kind === "docs") {
+    var go = el.querySelector("#go");
+    function sync() { go.disabled = !(A.files.beat && A.files.song); }
+    ["beat", "song"].forEach(function (k) {
+      var card = el.querySelector('[data-doc="' + k + '"]'), fi = card.querySelector("input"), derr = card.querySelector(".err");
+      function paint() {
+        var file = A.files[k];
+        card.classList.toggle("ok", !!file);
+        card.querySelector(".doc-name").textContent = file ? file.name + " · " + fmtSize(file.size) : "No file chosen";
+        card.querySelector(".pick").textContent = file ? "Replace" : "Choose file";
+        card.querySelector(".rm").style.display = file ? "" : "none";
+        sync();
+      }
+      card.querySelector(".pick").addEventListener("click", function () { fi.click(); });
+      card.querySelector(".rm").addEventListener("click", function () { A.files[k] = null; A.urls[k] = null; fi.value = ""; derr.textContent = ""; paint(); });
+      fi.addEventListener("change", function () {
+        var file = fi.files && fi.files[0];
+        if (!file) return;
+        var m = checkFile(file);
+        if (m) { derr.textContent = m; fi.value = ""; return; }
+        derr.textContent = "";
+        A.files[k] = file; A.urls[k] = null;
+        paint();
+      });
+      paint();
+    });
+    el.querySelector("#stepForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!ready() || !(A.files.beat && A.files.song)) return;
       advance();
     });
   } else if (def.kind === "choice") {
@@ -282,11 +368,11 @@ function wire(el, name, def) {
     var ok = el.querySelector("#ok"), send = el.querySelector("#send");
     ok.addEventListener("change", function () { A.confirm = ok.checked; send.disabled = !ok.checked; });
     send.addEventListener("click", submit);
-    Array.prototype.forEach.call(el.querySelectorAll(".rrow"), function (r) {
-      r.addEventListener("click", function () {
+    Array.prototype.forEach.call(el.querySelectorAll(".rrow"), function (row) {
+      row.addEventListener("click", function () {
         if (sending || !ready()) return;
         editing = true;
-        idx = stepList().indexOf(r.getAttribute("data-edit"));
+        idx = stepList().indexOf(row.getAttribute("data-edit"));
         render("back");
       });
     });
@@ -368,17 +454,31 @@ function sendFormSubmit(payload, ms) {
     .then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
 }
 
-function submit() {
-  if (sending || sent || !A.confirm) return;     /* one request only, however many times it's tapped */
-  sending = true;
-  var btn = document.getElementById("send"), err = document.getElementById("sendErr");
-  err.textContent = "";
-  btn.classList.add("busy");
-  btn.innerHTML = '<span class="spin"></span>Sending…';
-  backBtn.disabled = true;
+/* Uploads both license files (one after the other). A file that already
+   uploaded is not sent again on a retry. */
+function uploadDocs(btn) {
+  var chain = Promise.resolve();
+  [["beat", "beat license"], ["song", "song license"]].forEach(function (d) {
+    chain = chain.then(function () {
+      if (A.urls[d[0]]) return;
+      btn.innerHTML = '<span class="spin"></span>Uploading ' + d[1] + "…";
+      if (!window.uploadTakedownDoc) throw new Error("storage unavailable");
+      var file = A.files[d[0]], ext = (file.name.split(".").pop() || "pdf").toLowerCase();
+      return withTimeout(window.uploadTakedownDoc("takedownDocs/" + A.reqId + "/" + d[0] + "-license." + ext, file), 120000)
+        .then(function (url) { A.urls[d[0]] = url; });
+    });
+  });
+  return chain.catch(function (e) { e.stage = "upload"; throw e; });
+}
 
-  if (!A.reqId) A.reqId = makeId();               /* same ID on every retry, so repeats can be spotted */
-  var record = { id: A.reqId, artist: A.artist, title: A.title, upc: A.upc, reason: A.reason, scope: A.scope, stores: A.stores, email: A.email, details: A.details, source: "takedown-page" };
+function saveAndMail(btn) {
+  var record = {
+    id: A.reqId, artist: A.artist, title: A.title, upc: A.upc, scope: A.scope, stores: A.stores, email: A.email,
+    reason: A.reason,
+    beatLicenseUrl: A.urls.beat, beatLicenseName: A.files.beat.name,
+    songLicenseUrl: A.urls.song, songLicenseName: A.files.song.name,
+    source: "takedown-page"
+  };
   var payload = {
     _subject: "New Song Takedown Request — 444Music",
     _template: "table",
@@ -387,19 +487,19 @@ function submit() {
     "Artist name": A.artist,
     "Release title": A.title,
     "UPC code": A.upc,
-    "Reason": A.reason,
     "Remove from": A.scope === "Specific stores" ? "Specific stores: " + A.stores : "All stores",
     email: A.email,
-    "Details": A.details || "None",
+    "Reason (typed by artist)": A.reason,
+    "Beat license": A.urls.beat,
+    "Song license": A.urls.song,
     "Submitted": new Date().toISOString()
   };
-
   /* 1) Save the request to the 444Music database (fast, and nothing is lost).
      2) Email the team. Once the request is saved, the email goes in the
         background and the artist doesn't have to wait for it. */
   var stored = false;
   var save = window.saveTakedown ? withTimeout(window.saveTakedown(A.reqId, record), 8000) : Promise.reject(new Error("storage unavailable"));
-  save.then(function () { stored = true; }, function (e) { console.warn("Takedown not saved to database:", e); })
+  return save.then(function () { stored = true; }, function (e) { console.warn("Takedown not saved to database:", e); })
     .then(function () {
       if (stored) {
         sendMail(payload, 30000).catch(function (e) { console.warn("Takedown saved, email did not go out:", e); });
@@ -407,20 +507,34 @@ function submit() {
       }
       btn.innerHTML = '<span class="spin"></span>Still sending…';
       return sendMail(payload, 45000);
-    })
-    .then(function () {
-      sent = true;
-      showDone();
-    })
+    });
+}
+
+function submit() {
+  if (sending || sent || !A.confirm) return;     /* one request only, however many times it's tapped */
+  var btn = document.getElementById("send"), err = document.getElementById("sendErr");
+  err.textContent = "";
+  if (!A.files.beat || !A.files.song) { err.textContent = "Both the beat license and the song license are required."; return; }
+  if ((A.reason || "").length < MIN_REASON) { err.textContent = "Your reason is too short. Go back and explain it in more detail."; return; }
+  sending = true;
+  btn.classList.add("busy");
+  btn.innerHTML = '<span class="spin"></span>Sending…';
+  backBtn.disabled = true;
+  if (!A.reqId) A.reqId = makeId();               /* same ID on every retry, so repeats can be spotted */
+
+  uploadDocs(btn)
+    .then(function () { return saveAndMail(btn); })
+    .then(function () { sent = true; showDone(); })
     .catch(function (e) {
       sending = false;
       backBtn.disabled = false;
       btn.classList.remove("busy");
       btn.textContent = "Try again";
       err.textContent = !navigator.onLine ? "You’re offline. Check your connection and try again."
+        : (e && e.stage === "upload") ? "We couldn’t upload your documents. Check your connection and try again."
         : (e && e.name === "AbortError") ? "That took too long. Check your connection and try again."
         : "We couldn’t send your request. Please try again in a moment.";
-      var detail = (e && e.detail) || (e && e.name !== "AbortError" ? e.message : "");
+      var detail = (e && e.detail) || (e && e.code) || (e && e.name !== "AbortError" ? e.message : "");
       if (detail) { var sm = document.createElement("small"); sm.textContent = detail; err.appendChild(sm); }
     });
 }
@@ -435,7 +549,7 @@ function showDone() {
     '<a class="btn" href="' + HOME_URL + '" style="text-decoration:none">Done</a></div>';
   if (old) old.remove();
   stage.appendChild(el);
-  document.getElementById("doneMsg").textContent = "Our team will review it within 24–72 hours and contact you at " + A.email + ".";
+  document.getElementById("doneMsg").textContent = "Our team will check your documents and review the request within 24–72 hours, then contact you at " + A.email + ".";
 }
 
 render();
@@ -445,6 +559,7 @@ render();
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js";
 
 const app = initializeApp({
   apiKey:            "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
@@ -456,6 +571,7 @@ const app = initializeApp({
 });
 const db = getFirestore(app);
 const auth = getAuth(app);
+const storage = getStorage(app);
 let who = null;
 onAuthStateChanged(auth, (u) => { who = u; });
 
@@ -467,6 +583,13 @@ window.saveTakedown = (id, data) =>
     status: "new",
     createdAt: serverTimestamp()
   }));
+
+/* Uploads one license document and returns its download link. */
+window.uploadTakedownDoc = async (path, file) => {
+  const r = storageRef(storage, path);
+  await uploadBytes(r, file, file.type ? { contentType: file.type } : undefined);
+  return getDownloadURL(r);
+};
 </script>
 </body>
 </html>
