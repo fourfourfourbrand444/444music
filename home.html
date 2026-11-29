@@ -7,144 +7,193 @@
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-:root{
-  --black:#000;
-  --s1:#1c1c1e;
-  --s2:#2c2c2e;
-  --s3:#3a3a3c;
-  --fill:rgba(120,120,128,.24);
-  --fill-soft:rgba(120,120,128,.16);
-  --sep:rgba(84,84,88,.55);
-  --white:#fff;
-  --w90:rgba(255,255,255,.9);
-  --t2:rgba(235,235,245,.6);
-  --t3:rgba(235,235,245,.32);
-  --blue:#0a84ff;
-  --rose:#ff453a;
-  --ease:cubic-bezier(.32,.72,0,1);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Helvetica Neue",Roboto,Arial,sans-serif;
-}
+:root{--black:#000;--s1:#1c1c1e;--s2:#2c2c2e;--s3:#3a3a3c;--fill:rgba(120,120,128,.24);--sep:rgba(84,84,88,.55);--white:#fff;--t2:rgba(235,235,245,.6);--t3:rgba(235,235,245,.32);--acc:#ffd60a;--rose:#ff453a;--ease:cubic-bezier(.32,.72,0,1);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Roboto,Arial,sans-serif}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{font-family:var(--font);background:var(--black);color:var(--white);overflow-x:hidden;min-height:100vh;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-button{font-family:inherit}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--black);color:var(--white);overflow-x:hidden;min-height:100vh;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding:64px 0 calc(96px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:none}
+img{display:block}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
 
 /* header */
-header{position:fixed;top:0;left:0;right:0;z-index:2000;display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:60px;background:rgba(0,0,0,.28);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-bottom:.5px solid rgba(255,255,255,.1)}
-.logo-icon{height:32px;width:auto;display:block;filter:brightness(0) invert(1)}
-.nav-icon{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;border-radius:50%;border:none;background:var(--fill);color:var(--white);font-size:16px;transition:transform .3s var(--ease),background-color .2s ease}
-.nav-icon:hover{background:rgba(120,120,128,.34)}
-.nav-icon:active{transform:scale(.92)}
+header{position:fixed;top:0;left:0;right:0;z-index:2000;height:56px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}
+header .wrap{height:100%;display:flex;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:22px;align-items:flex-end}
+.tab{font-size:25px;font-weight:700;letter-spacing:-.03em;color:var(--t3);position:relative;padding-bottom:7px}
+.tab.on{color:var(--white)}
+.tab.on::after{content:"";position:absolute;left:0;bottom:0;width:22px;height:4px;border-radius:2px;background:var(--acc)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--s2);overflow:hidden;display:grid;place-items:center}
+.av img{width:100%;height:100%;object-fit:cover}.av img.lg{width:22px;height:auto;filter:brightness(0) invert(1)}
 
-/* sidebar */
-.sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:2500;opacity:0;pointer-events:none;transition:opacity .4s ease}
-.sidebar-overlay.active{opacity:1;pointer-events:all}
-.sidebar{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);z-index:3000;background:rgba(28,28,30,.88);-webkit-backdrop-filter:saturate(180%) blur(34px);backdrop-filter:saturate(180%) blur(34px);border-radius:26px 0 0 26px;display:flex;flex-direction:column;padding:20px 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;transform:translateX(105%);transition:transform .5s var(--ease)}
-.sidebar.active{transform:translateX(0)}
-.sidebar-header{display:flex;align-items:center;justify-content:space-between;margin:0 4px 20px;height:40px}
-.s-logo-icon{height:26px;width:auto;display:block;filter:brightness(0) invert(1)}
-.sidebar-close{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--fill);cursor:pointer;color:var(--t2);font-size:14px;transition:transform .3s var(--ease),background-color .2s ease}
-.sidebar-close:hover{background:rgba(120,120,128,.34);color:var(--white)}
-.sidebar-close:active{transform:scale(.92)}
-.sidebar-label{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--t3);margin:14px 0 7px 14px;font-weight:500}
-.sidebar-group{background:var(--s2);border-radius:14px;overflow:hidden}
-.sidebar-group a{display:flex;align-items:center;gap:13px;padding:13px 14px;text-decoration:none;color:var(--white);font-size:16px;font-weight:400;transition:background-color .2s ease}
-.sidebar-group a + a{border-top:.5px solid var(--sep)}
-.sidebar-group a:active{background:rgba(255,255,255,.08)}
-.sidebar-group a i{width:20px;text-align:center;font-size:15px;color:var(--t2);flex-shrink:0}
-.sidebar-group a span{flex:1}
-.sidebar-group a::after{content:"";width:7px;height:7px;border-top:2px solid var(--t3);border-right:2px solid var(--t3);transform:rotate(45deg);margin-right:3px;flex-shrink:0}
-.sidebar a.logout{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;padding:14px;border-radius:14px;background:var(--s2);color:var(--rose);text-decoration:none;font-size:16px;font-weight:600;transition:background-color .2s ease,transform .3s var(--ease)}
-.sidebar a.logout i{font-size:15px}
-.sidebar a.logout:active{background:var(--s3);transform:scale(.98)}
-.sidebar-spacer{flex:1;min-height:18px}
+/* sections */
+.sec{margin-top:26px}
+.sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sh-h h2{font-size:20px;font-weight:700;letter-spacing:-.025em}
+.more{color:var(--acc);font-size:14px;font-weight:600}
+.hs{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.cv{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,var(--s2),var(--s1));display:grid;place-items:center;color:var(--t3);font-size:22px}
+.cv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc,.sc{flex:0 0 auto;cursor:pointer}
+.pc{width:150px}.sc{width:128px}
+.pc b,.sc b{display:block;font-size:14px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc span,.sc span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;position:absolute;inset:0}
+.col img{width:100%;height:100%;object-fit:cover}
 
-/* hero */
-.hero{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
-.hero-bg-grid{position:absolute;inset:0;z-index:-2;display:flex;gap:14px;overflow:hidden;background:#000}
-.bg-col{flex:1;display:flex;flex-direction:column;gap:14px;will-change:transform;animation-timing-function:linear;animation-iteration-count:infinite}
-.bg-col.dir-down{animation-name:bgDown}.bg-col.dir-up{animation-name:bgUp}
-.bg-col:nth-child(1){animation-duration:46s}.bg-col:nth-child(2){animation-duration:38s}.bg-col:nth-child(3){animation-duration:52s}.bg-col:nth-child(4){animation-duration:42s}
-@keyframes bgDown{from{transform:translateY(-50%)}to{transform:translateY(0)}}
-@keyframes bgUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
-.bg-card{position:relative;width:100%;aspect-ratio:3/4;flex-shrink:0;border-radius:20px;overflow:hidden;background:var(--s1)}
-.bg-card img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05) contrast(1.05)}
-.bg-card-info{position:absolute;left:0;right:0;bottom:0;padding:18px 14px 14px;text-align:left;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.05) 35%,rgba(0,0,0,.8) 100%);pointer-events:none}
-.bg-card-info h4{font-weight:700;font-size:15px;letter-spacing:-.02em;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.bg-card-info p{font-size:12px;font-weight:500;color:rgba(255,255,255,.72);margin-top:3px}
-.hero-overlay{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,transparent 12%,transparent 82%,rgba(0,0,0,.6) 100%);pointer-events:none}
-.hero-cta{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;animation:fadeUp .9s .2s var(--ease) both}
-.btn-primary{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 38px;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:600;text-decoration:none;border:none;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.4);transition:transform .3s var(--ease),opacity .2s ease;white-space:nowrap}
-.btn-primary:active{transform:scale(.97);opacity:.88}
-@keyframes fadeUp{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
-@media(max-width:780px){.hero-bg-grid .bg-col:nth-child(n+3){display:none}.bg-card{border-radius:16px}.bg-card-info{padding:12px 10px 10px}.bg-card-info h4{font-size:13px}.bg-card-info p{font-size:11px}}
-@media(max-width:640px){header{padding:0 16px}.hero-cta{bottom:calc(28px + env(safe-area-inset-bottom))}}
+/* banner */
+.bn{position:relative;border-radius:18px;overflow:hidden}
+#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#track::-webkit-scrollbar{display:none}
+.sl{position:relative;flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/9;min-height:200px;overflow:hidden;background:var(--s1)}
+.sl .bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(26px) saturate(1.3) brightness(.7);transform:scale(1.4)}
+.sl .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.65) 0%,rgba(0,0,0,.15) 70%)}
+.sl .bcov{position:absolute;right:16px;top:50%;transform:translateY(-50%);height:76%;aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+.btxt{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:50%}
+.btxt small{font-size:12px;font-weight:600;color:var(--acc)}
+.btxt h3{font-size:clamp(18px,4.6vw,28px);font-weight:700;letter-spacing:-.03em;line-height:1.12;margin:4px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btxt p{font-size:13.5px;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bplay{margin-top:12px;height:38px;padding:0 20px;border-radius:999px;background:var(--acc);color:#000;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.sl iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.bx{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:15px;z-index:2}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--s3);transition:width .3s var(--ease),background-color .3s}
+.dots i.on{width:20px;background:var(--acc)}
 
-/* promo ad */
-.ad-overlay{position:fixed;inset:0;z-index:4000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2)}
-.ad-overlay.active{display:flex;animation:adIn .45s ease both}
-@keyframes adIn{from{opacity:0}to{opacity:1}}
-.ad-tag{font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
-.ad-card{width:100%;max-width:min(94vw,460px);border-radius:26px;overflow:hidden;background:var(--s1);box-shadow:0 30px 80px rgba(0,0,0,.55);animation:adCard .6s var(--ease) both}
-@keyframes adCard{from{transform:scale(.94) translateY(12px);opacity:0}to{transform:none;opacity:1}}
-.ad-card a{display:block;line-height:0}
-.ad-card img{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain;background:var(--s1)}
-.ad-dismiss{height:46px;min-width:150px;padding:0 32px;border:none;border-radius:999px;background:rgba(120,120,128,.36);color:#fff;font-size:17px;font-weight:600;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background-color .2s ease,transform .3s var(--ease)}
-.ad-dismiss:hover{background:rgba(120,120,128,.48)}
-.ad-dismiss:active{transform:scale(.96)}
+/* chips + rows */
+.chips{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:34px;padding:0 18px;border-radius:999px;background:var(--s1);color:var(--t2);font-size:14px;font-weight:600}
+.chip.on{background:var(--acc);color:#000}
+.r{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.rk{width:26px;text-align:center;font-size:18px;font-weight:700;color:var(--t2);flex-shrink:0}.rk.top{color:var(--acc)}
+.r .cv{width:56px;flex-shrink:0;border-radius:8px}
+.ri{flex:1;min-width:0}
+.ri b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri span{display:block;font-size:13px;color:var(--t2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri span i{font-size:10px;margin-right:4px;color:var(--acc)}
+.pb{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc);display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.pb i{margin-left:2px}
+.sk{background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.3s linear infinite;border-radius:12px}
+@keyframes sk{to{background-position:-200% 0}}
+.err{text-align:center;color:var(--t2);padding:48px 20px;font-size:15px;line-height:1.5}
+.err button{margin-top:14px;height:42px;padding:0 26px;border-radius:999px;background:var(--acc);color:#000;font-weight:700;font-size:15px}
 
-/* get the app */
-.getapp{position:relative;z-index:1;padding:96px 24px 130px;text-align:center;background:var(--black)}
-.getapp h2{font-weight:700;font-size:clamp(32px,6vw,44px);letter-spacing:-.04em;line-height:1.08}
-.getapp p{color:var(--t2);font-size:17px;line-height:1.5;max-width:340px;margin:14px auto 36px}
-.stores{display:flex;flex-direction:column;align-items:center;gap:12px}
-.store{width:240px;height:64px;display:flex;align-items:center;gap:14px;padding:0 22px;border:none;border-radius:16px;background:#f2f2f7;color:#1c1c1e;text-align:left;cursor:pointer;transition:transform .3s var(--ease),opacity .2s ease}
-.store:active{transform:scale(.97);opacity:.9}
-.store .ico{width:32px;display:grid;place-items:center;flex-shrink:0;font-size:29px;color:#1c1c1e}
-.store .ico img{width:32px;height:32px;object-fit:contain;display:block}
-.store small{display:block;font-size:10.5px;font-weight:600;color:#6c6c70;letter-spacing:.06em;line-height:1}
-.store b{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:#1c1c1e;margin-top:3px}
-
-/* iOS alert */
-.al-ov{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s ease}
-.al-ov.open{opacity:1;pointer-events:all}
-.al{width:270px;border-radius:14px;overflow:hidden;text-align:center;background:rgba(44,44,46,.94);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);transform:scale(1.12);opacity:0;transition:transform .4s var(--ease),opacity .25s ease}
-.al-ov.open .al{transform:scale(1);opacity:1}
-.al-body{padding:20px 16px 18px}
-.al h3{font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.02em;color:#fff;margin-bottom:4px}
-.al p{font-size:13px;line-height:1.4;color:rgba(255,255,255,.85)}
-.al button{display:block;width:100%;padding:13px;border:none;border-top:.5px solid var(--sep);background:transparent;color:var(--blue);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer;transition:background-color .15s ease}
-.al button:active{background:rgba(255,255,255,.1)}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:3500;background:#000;overflow-y:auto;transform:translateY(100%);transition:transform .45s var(--ease);padding-bottom:40px}
+.sheet.open{transform:none}#psh{z-index:3700}
+.sbar{position:sticky;top:0;z-index:2;background:rgba(0,0,0,.8);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:10px 0}
+.sbar .wrap{display:flex;align-items:center;gap:12px}
+.rb{width:38px;height:38px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.sin{flex:1;height:40px;border-radius:999px;background:var(--fill);border:none;color:#fff;font-size:16px;padding:0 16px;outline:none;font-family:inherit}
+.sin::placeholder{color:var(--t2)}
+.plh{display:flex;gap:16px;align-items:flex-end;margin:10px 0 18px}
+.plh .cv{width:130px;flex-shrink:0}
+.plh h1{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.12}.plh p{color:var(--t2);font-size:13.5px;margin:4px 0 12px}
+.pbox{position:relative;aspect-ratio:16/9;min-height:200px;background:#111;border-radius:16px;overflow:hidden;margin-top:6px}
+.pbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pinfo{margin:16px 0 6px}.pinfo h1{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.15}.pinfo p{color:var(--acc);font-size:14px;font-weight:600;margin-top:4px}
 
 /* bottom nav */
-.bottom-nav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:1500;display:flex;align-items:center;gap:2px;background:rgba(28,28,30,.78);-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);border-radius:999px;padding:7px;box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.1);opacity:0;transition:transform .6s var(--ease),opacity .4s ease}
-.bottom-nav.visible{transform:translateX(-50%) translateY(0);opacity:1}
-.bnav-item{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--t2);padding:9px 14px;border-radius:999px;font-size:10px;font-weight:600;transition:background-color .25s ease,color .25s ease,transform .3s var(--ease);min-width:60px}
-.bnav-item i{font-size:17px}
-.bnav-item:active{transform:scale(.94)}
-.bnav-item.active{color:var(--white);background:rgba(120,120,128,.36)}
-@media(max-width:480px){.bnav-item{padding:8px 9px;min-width:48px}.bnav-item span{font-size:9.5px}.bottom-nav{padding:5px}}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:flex;justify-content:center;background:rgba(10,10,10,.92);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-top:.5px solid rgba(255,255,255,.1);padding-bottom:env(safe-area-inset-bottom)}
+.bnav>div{display:flex;width:100%;max-width:720px}
+.bi{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 9px;color:var(--t2);font-size:10.5px;font-weight:600}
+.bi i{font-size:20px}.bi.on{color:var(--acc)}.bi:active{opacity:.7}
 
-footer{position:relative;z-index:1;background:#000;border-top:.5px solid var(--sep);padding:32px 24px 120px;text-align:center;color:var(--t2);font-size:13px}
-footer span{color:var(--w90);font-weight:600}
+/* sidebar */
+.sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3800;opacity:0;pointer-events:none;transition:opacity .4s ease}
+.sidebar-overlay.active{opacity:1;pointer-events:all}
+.sidebar{position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);z-index:3900;background:rgba(28,28,30,.92);-webkit-backdrop-filter:saturate(180%) blur(34px);backdrop-filter:saturate(180%) blur(34px);border-radius:26px 0 0 26px;display:flex;flex-direction:column;padding:20px 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;transform:translateX(105%);transition:transform .5s var(--ease)}
+.sidebar.active{transform:translateX(0)}
+.sidebar-header{display:flex;align-items:center;justify-content:space-between;margin:0 4px 20px;height:40px}
+.s-logo-icon{height:26px;width:auto;filter:brightness(0) invert(1)}
+.sidebar-close{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--fill);cursor:pointer;color:var(--t2);font-size:14px}
+.sidebar-label{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--t3);margin:14px 0 7px 14px;font-weight:500}
+.sidebar-group{background:var(--s2);border-radius:14px;overflow:hidden}
+.sidebar-group a{display:flex;align-items:center;gap:13px;padding:13px 14px;color:var(--white);font-size:16px}
+.sidebar-group a+a{border-top:.5px solid var(--sep)}
+.sidebar-group a:active{background:rgba(255,255,255,.08)}
+.sidebar-group a i{width:20px;text-align:center;font-size:15px;color:var(--t2)}
+.sidebar-group a span{flex:1}
+.sidebar a.logout{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;padding:14px;border-radius:14px;background:var(--s2);color:var(--rose);font-size:16px;font-weight:600}
+.sidebar-spacer{flex:1;min-height:18px}
 
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.bg-col{animation:none!important}}
+/* get app */
+.getapp{text-align:center;padding:40px 0 10px}
+.getapp h2{font-size:26px;font-weight:700;letter-spacing:-.035em}.getapp p{color:var(--t2);font-size:15px;margin:8px auto 20px;max-width:320px;line-height:1.45}
+.stores{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.store{height:52px;padding:0 20px;border-radius:14px;background:#f2f2f7;color:#1c1c1e;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700}
+.store i{font-size:22px}.store img{width:24px;height:24px;object-fit:contain}
+footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}footer span{color:#fff;font-weight:600}
+
+/* promo ad */
+.ad-overlay{position:fixed;inset:0;z-index:4000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.ad-overlay.active{display:flex}
+.ad-tag{font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.ad-card{width:100%;max-width:min(94vw,460px);border-radius:26px;overflow:hidden;background:var(--s1)}
+.ad-card a{display:block;line-height:0}.ad-card img{width:100%;height:auto;max-height:72svh;object-fit:contain}
+.ad-dismiss{height:46px;min-width:150px;padding:0 32px;border-radius:999px;background:rgba(120,120,128,.36);color:#fff;font-size:17px;font-weight:600}
+
+/* alert */
+.al-ov{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+.al-ov.open{opacity:1;pointer-events:all}
+.al{width:270px;border-radius:14px;overflow:hidden;text-align:center;background:rgba(44,44,46,.96)}
+.al-body{padding:20px 16px 18px}.al h3{font-size:17px;font-weight:600;margin-bottom:4px}.al p{font-size:13px;line-height:1.4;color:rgba(255,255,255,.85)}
+.al button{display:block;width:100%;padding:13px;border-top:.5px solid var(--sep);color:var(--acc);font-size:17px;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 
-<header>
-  <img src="https://www.444musicdistro.com/black.png" alt="444Music" class="logo-icon">
-  <div class="nav-icon" id="navToggle" role="button" aria-label="Open menu"><i class="fa-solid fa-bars"></i></div>
-</header>
+<header><div class="wrap">
+  <div class="tabs"><button class="tab on" data-t="fy">For You</button><button class="tab" data-t="tr">Trending</button></div>
+  <button class="av" id="navToggle" aria-label="Open menu"><img id="avImg" class="lg" src="https://www.444musicdistro.com/black.png" alt=""></button>
+</div></header>
+
+<main class="wrap">
+  <div id="fy">
+    <div class="bn"><div id="track"></div></div><div class="dots" id="dots"></div>
+    <div id="fyBody"></div>
+    <div class="getapp"><h2>Get App Now</h2><p>Your feed, stories and notifications live in the 444Music app.</p>
+      <div class="stores">
+        <button class="store" data-os="android"><img src="https://www.444musicdistro.com/black.png" alt="">Android</button>
+        <button class="store" data-os="ios"><i class="fa-brands fa-apple"></i>App Store</button>
+      </div></div>
+    <footer>© 2026 <span>444Music Distribution</span> — All Rights Reserved · Made in Ghana</footer>
+  </div>
+  <div id="tr" hidden>
+    <div class="sec"><div class="sh-h"><h2>Trending Songs</h2></div><div class="chips" id="chips"></div><div id="trList"></div></div>
+  </div>
+</main>
+
+<nav class="bnav"><div>
+  <a class="bi on" href="#"><i class="fa-solid fa-music"></i><span>Music</span></a>
+  <button class="bi" id="openSearch"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></button>
+  <a class="bi" href="pricing.html"><i class="fa-solid fa-upload"></i><span>Upload</span></a>
+  <a class="bi" href="wey.html"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+  <a class="bi" href="ear.html"><i class="fa-solid fa-wallet"></i><span>Earnings</span></a>
+</div></nav>
+
+<!-- search -->
+<div class="sheet" id="ssh">
+  <div class="sbar"><div class="wrap"><button class="rb" data-close="ssh" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button><input class="sin" id="q" type="search" placeholder="Search songs, artists" autocomplete="off"></div></div>
+  <div class="wrap" id="sRes"><div class="err">Search songs and artists on 444Music.</div></div>
+</div>
+<!-- playlist -->
+<div class="sheet" id="lsh">
+  <div class="sbar"><div class="wrap"><button class="rb" data-close="lsh" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button></div></div>
+  <div class="wrap" id="plBody"></div>
+</div>
+<!-- player -->
+<div class="sheet" id="psh">
+  <div class="sbar"><div class="wrap"><button class="rb" id="pClose" aria-label="Close"><i class="fa-solid fa-chevron-down"></i></button></div></div>
+  <div class="wrap">
+    <div class="pbox"><div id="ytBox"></div></div>
+    <div class="pinfo"><h1 id="pT"></h1><p id="pA"></p></div>
+    <div class="sec"><div class="sh-h"><h2>Up next</h2></div><div id="pQ"></div></div>
+  </div>
+</div>
 
 <div class="sidebar-overlay" id="overlay"></div>
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-header">
-    <img src="https://www.444musicdistro.com/black.png" alt="444Music" class="s-logo-icon">
-    <div class="sidebar-close" id="closeSidebar" role="button" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></div>
-  </div>
+  <div class="sidebar-header"><img src="https://www.444musicdistro.com/black.png" alt="444Music" class="s-logo-icon"><div class="sidebar-close" id="closeSidebar" role="button" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></div></div>
   <div class="sidebar-label">Navigation</div>
   <div class="sidebar-group">
     <a href="profile.html"><i class="fa-solid fa-user"></i><span>Settings</span></a>
@@ -163,50 +212,14 @@ footer span{color:var(--w90);font-weight:600}
   <a href="ark.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </nav>
 
-<section class="hero" id="heroSection">
-  <div class="hero-bg-grid" id="heroGrid" aria-hidden="true"></div>
-  <div class="hero-overlay"></div>
-  <div class="hero-cta"><a href="wey.html" class="btn-primary">Go to Dashboard</a></div>
-</section>
-
-<section class="getapp" id="getApp">
-  <h2>Get App Now</h2>
-  <p>Your feed, stories and notifications live in the 444Music app.</p>
-  <div class="stores">
-    <button type="button" class="store" data-os="android" aria-label="Download 444Music for Android">
-      <span class="ico"><img src="https://www.444musicdistro.com/black.png" alt=""></span>
-      <span><small>DOWNLOAD ON</small><b>444Music</b></span>
-    </button>
-    <button type="button" class="store" data-os="ios" aria-label="Download on the App Store">
-      <span class="ico"><i class="fa-brands fa-apple"></i></span>
-      <span><small>Download on the</small><b>App Store</b></span>
-    </button>
-  </div>
-</section>
-
-<footer>© 2026 <span>444Music Distribution</span> — All Rights Reserved · Made in Ghana</footer>
-
-<nav class="bottom-nav" id="bottomNav">
-  <a href="wey.html" class="bnav-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
-  <a href="viewpro.html" class="bnav-item"><i class="fa-solid fa-user"></i><span>Account</span></a>
-  <a href="pricing.html" class="bnav-item"><i class="fa-solid fa-upload"></i><span>Upload</span></a>
-  <a href="wey.html" class="bnav-item"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
-  <a href="ear.html" class="bnav-item"><i class="fa-solid fa-wallet"></i><span>Earnings</span></a>
-</nav>
-
-<!-- promo ad -->
 <div class="ad-overlay" id="adOverlay">
   <div class="ad-tag">Sponsored</div>
   <div class="ad-card"><a href="#" target="_blank" rel="noopener noreferrer" id="adLink"><img id="adImage" src="" alt="Sponsored"></a></div>
   <button type="button" class="ad-dismiss" id="adDismiss">Dismiss</button>
 </div>
 
-<!-- iOS-style alert -->
 <div class="al-ov" id="alOv">
-  <div class="al" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" aria-describedby="alMsg">
-    <div class="al-body"><h3 id="alTitle"></h3><p id="alMsg"></p></div>
-    <button type="button" id="alOk">OK</button>
-  </div>
+  <div class="al" role="alertdialog" aria-modal="true"><div class="al-body"><h3 id="alTitle"></h3><p id="alMsg"></p></div><button type="button" id="alOk">OK</button></div>
 </div>
 
 <script type="module">
@@ -224,83 +237,189 @@ const app = initializeApp({
 });
 const auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
+const API = "https://four44music-broadcast-backend.onrender.com/api/music/songs";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n || 0).replace(/\B(?=(\d{3})+$)/g, ",");
+const cover = s => `<div class="cv">${s.artwork ? `<img loading="lazy" src="${esc(s.artwork)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-music"></i></div>`;
 
-/* ── Hero background ── */
-const U = "https://images.unsplash.com/photo-";
-const A = {
-  K:  ["KOJO BLAZE",   "84.2M Total Streams", "1729089714501-69dc75883944"],
-  A:  ["ABENA PULSE",  "12.6M Total Streams", "1728767594728-3b30574eb23b"],
-  N:  ["NANA RHYTHM",  "247M Total Streams",  "1636036880855-ce91baf69933"],
-  D:  ["DELALI SOUND", "3.8M Total Streams",  "1475850313866-696e8076ac0a"],
-  Y:  ["YAA MELODY",   "58.9M Total Streams", "1723293874527-020d0ced471e"],
-  Kw: ["KWAME ECHO",   "1.2B Total Streams",  "1668092834733-60f7c0d567a1"],
-  As: ["ASANTE WAVES", "412M Total Streams",  "1760092189954-5b2f6eb3ca88"]
-};
-const COLS = [["K","A","N","D"],["Y","Kw","As","K"],["Kw","As","D","A"],["Y","N","D","As"]];
-$("heroGrid").innerHTML = COLS.map((seq, i) =>
-  `<div class="bg-col ${i % 2 ? "dir-up" : "dir-down"}">` +
-  [...seq, ...seq].map(k => {
-    const [name, streams, id] = A[k];
-    return `<div class="bg-card"><img loading="lazy" src="${U}${id}?auto=format&fit=crop&w=600&h=800&q=80" alt="" onerror="this.style.display='none'"><div class="bg-card-info"><h4>${name}</h4><p>${streams}</p></div></div>`;
-  }).join("") + `</div>`
-).join("");
+let TOP = [], NEW = [], ALL = [], PL = [], BN = [], LISTS = {}, chip = "hot", bt = null;
 
-/* ── Sidebar ── */
-const sidebar = $("sidebar"), overlay = $("overlay");
-const setSidebar = open => { sidebar.classList.toggle("active", open); overlay.classList.toggle("active", open); document.body.style.overflow = open ? "hidden" : ""; };
-$("navToggle").onclick = () => setSidebar(true);
-$("closeSidebar").onclick = overlay.onclick = () => setSidebar(false);
+/* ── data (cached 10 min per session to keep calls low) ── */
+async function api(sort, q) {
+  const key = "m4_" + sort;
+  if (!q) { try { const c = JSON.parse(sessionStorage.getItem(key)); if (Date.now() - c.t < 6e5) return c.s; } catch (e) {} }
+  const go = async f => fetch(API + "?" + new URLSearchParams({ sort, limit: q ? 30 : 50, ...(q ? { q } : {}) }), { headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken(f) } });
+  let r = await go(false);
+  if (r.status === 401) r = await go(true);
+  if (!r.ok) throw new Error("api");
+  const s = ((await r.json()).songs || []).filter(x => x.videoId);
+  if (!q) try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), s })); } catch (e) {}
+  return s;
+}
 
-/* ── Bottom nav appears once the hero is scrolled past ── */
-new IntersectionObserver(es => es.forEach(e => $("bottomNav").classList.toggle("visible", !e.isIntersecting)), { threshold: 0.05 }).observe($("heroSection"));
+/* ── list rows ── */
+const reg = (k, l) => (LISTS[k] = l, k);
+function rows(list, key, ranked) {
+  reg(key, list);
+  return list.map((s, i) => `<div class="r" data-l="${key}" data-i="${i}">${ranked ? `<div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>` : ""}${cover(s)}<div class="ri"><b>${esc(s.title)}</b><span><i class="fa-solid fa-chart-simple"></i>${esc(s.artist)} · ${fmt(s.views)} streams</span></div><div class="pb"><i class="fa-solid fa-play"></i></div></div>`).join("");
+}
+const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s)}<b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div>`;
+const collage = l => { const a = l.filter(s => s.artwork).slice(0, 4); return a.length >= 4 ? `<div class="col">${a.map(s => `<img loading="lazy" src="${esc(s.artwork)}" alt="">`).join("")}</div>` : a[0] ? `<img loading="lazy" src="${esc(a[0].artwork)}" alt="">` : ""; };
+const plCard = (p, i) => `<div class="pc" data-p="${i}"><div class="cv" style="border-radius:14px">${collage(p.songs)}<i class="fa-solid fa-music"></i></div><b>${esc(p.t)}</b><span>${p.songs.length} songs</span></div>`;
 
-/* ── Store buttons + iOS-style alert ── */
-const ALERTS = {
-  android: {
-    title: "Android Only",
-    msg: "This version of 444Music works on Android devices only.",
-    onOk: () => { location.href = "download.html"; }
-  },
-  ios: {
-    title: "Not Available Yet",
-    msg: "The iOS version of 444Music isn't available yet. Please check back later.",
-    onOk: null
+function buildPL() {
+  const byViews = l => [...l].sort((a, b) => b.views - a.views);
+  const hot = [
+    { t: "Most Streamed", d: "The biggest songs on 444Music", songs: byViews(ALL).slice(0, 20) },
+    { t: "New Arrivals", d: "Fresh releases", songs: NEW.slice(0, 20) },
+    { t: "Rising Now", d: "New songs getting streams", songs: byViews(NEW).slice(0, 15) }
+  ];
+  const group = f => { const m = {}; ALL.forEach(s => { const k = (f(s) || "").trim(); if (k) (m[k] = m[k] || []).push(s); }); return Object.entries(m).filter(([, v]) => v.length >= 3).sort((a, b) => b[1].length - a[1].length).slice(0, 8); };
+  const genres = group(s => s.genre).map(([k, v]) => ({ t: k + " Hits", d: "Top " + k + " songs", songs: byViews(v) }));
+  const artists = group(s => s.artist).map(([k, v]) => ({ t: k + " Essentials", d: "The best of " + k, songs: byViews(v) }));
+  return { hot, genres, artists };
+}
+
+/* ── banner ── */
+function renderBanner() {
+  clearInterval(bt);
+  $("track").innerHTML = BN.map((s, i) => { const img = esc(s.artistPhoto || s.artwork || ""); return `<div class="sl">${img ? `<img class="bgi" src="${img}" alt=""><img class="bcov" src="${img}" alt="">` : ""}<div class="shade"></div><div class="btxt"><small>${i < 3 ? "Trending on 444Music" : "New release"}</small><h3>${esc(s.title)}</h3><p>${esc(s.artist)}</p><button class="bplay" data-b="${i}"><i class="fa-solid fa-play"></i>Play</button></div></div>`; }).join("");
+  $("dots").innerHTML = BN.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
+  if (BN.length > 1) bt = setInterval(() => { const t = $("track"); t.scrollTo({ left: ((Math.round(t.scrollLeft / t.clientWidth) + 1) % BN.length) * t.clientWidth, behavior: "smooth" }); }, 5000);
+}
+$("track").addEventListener("scroll", () => { const i = Math.round($("track").scrollLeft / $("track").clientWidth); [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i)); }, { passive: true });
+function bannerPlay(i) {
+  clearInterval(bt);
+  $("track").children[i].innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(BN[i].videoId)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="bx" data-bx aria-label="Close video"><i class="fa-solid fa-xmark"></i></button>`;
+}
+
+/* ── pages ── */
+function renderFY() {
+  PL = buildPL();
+  const all = [...PL.hot, ...PL.genres, ...PL.artists];
+  const idx = p => all.indexOf(p);
+  const sec = (t, inner, more) => `<div class="sec"><div class="sh-h"><h2>${t}</h2>${more ? `<button class="more" data-go="tr">More <i class="fa-solid fa-chevron-right"></i></button>` : ""}</div><div class="hs">${inner}</div></div>`;
+  reg("top", TOP); reg("new", NEW);
+  $("fyBody").innerHTML =
+    sec("Hotlist", PL.hot.map(p => plCard(p, idx(p))).join("")) +
+    sec("Trending Now", TOP.slice(0, 12).map((s, i) => songCard(s, i, "top")).join(""), true) +
+    (PL.genres.length ? sec("Genre Playlists", PL.genres.map(p => plCard(p, idx(p))).join("")) : "") +
+    (PL.artists.length ? sec("Artist Spotlights", PL.artists.map(p => plCard(p, idx(p))).join("")) : "") +
+    sec("New Releases", NEW.slice(0, 15).map((s, i) => songCard(s, i, "new")).join(""));
+  PL = all;
+  const seen = new Set();
+  BN = [...TOP.slice(0, 3), ...NEW.slice(0, 3)].filter(s => !seen.has(s.videoId) && seen.add(s.videoId)).slice(0, 5);
+  renderBanner();
+}
+function renderTR() {
+  const genres = [...new Set(ALL.map(s => (s.genre || "").trim()).filter(Boolean))].slice(0, 12);
+  $("chips").innerHTML = [["hot", "Hot"], ["new", "New"], ...genres.map(g => [g, g])].map(([k, l]) => `<button class="chip ${k === chip ? "on" : ""}" data-chip="${esc(k)}">${esc(l)}</button>`).join("");
+  const list = chip === "hot" ? TOP : chip === "new" ? NEW : ALL.filter(s => (s.genre || "").trim() === chip).sort((a, b) => b.views - a.views);
+  $("trList").innerHTML = list.length ? rows(list.slice(0, 50), "tr", chip !== "new") : `<div class="err">No songs here yet.</div>`;
+}
+function skeleton() {
+  $("track").innerHTML = `<div class="sl sk"></div>`;
+  $("fyBody").innerHTML = `<div class="sec"><div class="hs">${"<div class='sk' style='width:150px;height:190px;flex:0 0 auto'></div>".repeat(4)}</div></div>`;
+}
+async function load() {
+  skeleton();
+  try {
+    [TOP, NEW] = await Promise.all([api("top"), api("new")]);
+    const m = new Map(); [...TOP, ...NEW].forEach(s => m.set(s.videoId, s)); ALL = [...m.values()];
+    renderFY(); renderTR();
+  } catch (e) {
+    $("track").innerHTML = ""; $("dots").innerHTML = "";
+    $("fyBody").innerHTML = `<div class="err">Could not load music. Check your connection and try again.<br><button id="retry">Try again</button></div>`;
+    $("retry").onclick = () => { try { sessionStorage.removeItem("m4_top"); sessionStorage.removeItem("m4_new"); } catch (e) {} load(); };
   }
-};
-let current = null;
-const closeAlert = () => $("alOv").classList.remove("open");
-document.querySelectorAll(".store").forEach(b => b.onclick = () => {
-  current = ALERTS[b.dataset.os];
-  $("alTitle").textContent = current.title;
-  $("alMsg").textContent = current.msg;
-  $("alOv").classList.add("open");
-});
-$("alOk").onclick = () => {
-  closeAlert();
-  if (current && current.onOk) current.onOk();
+}
+
+/* ── playlist sheet ── */
+function openPL(i) {
+  const p = PL[i]; if (!p) return;
+  $("plBody").innerHTML = `<div class="plh"><div class="cv" style="border-radius:16px">${collage(p.songs)}<i class="fa-solid fa-music"></i></div><div><h1>${esc(p.t)}</h1><p>${esc(p.d)} · ${p.songs.length} songs</p><button class="bplay" data-l="pl${i}" data-i="0"><i class="fa-solid fa-play"></i>Play all</button></div></div>${rows(p.songs, "pl" + i, true)}`;
+  $("lsh").classList.add("open"); $("lsh").scrollTop = 0;
+}
+
+/* ── player (YouTube IFrame API: video stays visible, plays next on end) ── */
+let yt = null, ytQ = [], ytI = 0;
+const loadYT = () => window.YT && YT.Player ? Promise.resolve() : new Promise(r => { window.onYouTubeIframeAPIReady = r; const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); });
+async function play(list, i) {
+  if (!list || !list[i]) return;
+  ytQ = list; ytI = i; renderBanner();
+  $("psh").classList.add("open");
+  const s = ytQ[ytI];
+  $("pT").textContent = s.title; $("pA").textContent = s.artist + " · " + fmt(s.views) + " streams";
+  $("pQ").innerHTML = rows(ytQ.slice(ytI + 1, ytI + 16).map(x => x), "q0");
+  LISTS.q0 = ytQ.slice(ytI + 1, ytI + 16);
+  await loadYT();
+  if (yt && yt.loadVideoById) yt.loadVideoById(s.videoId);
+  else yt = new YT.Player("ytBox", { width: "100%", height: "100%", videoId: s.videoId, playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: { onReady: e => e.target.playVideo(), onStateChange: e => { if (e.data === 0) play(ytQ, ytI + 1); } } });
+}
+$("pClose").onclick = () => { $("psh").classList.remove("open"); try { yt.pauseVideo(); } catch (e) {} };
+
+/* ── search ── */
+let st = null;
+$("openSearch").onclick = () => { $("ssh").classList.add("open"); setTimeout(() => $("q").focus(), 350); };
+$("q").oninput = e => {
+  clearTimeout(st); const v = e.target.value.trim();
+  if (v.length < 2) { $("sRes").innerHTML = `<div class="err">Search songs and artists on 444Music.</div>`; return; }
+  st = setTimeout(async () => {
+    try { const r = await api("top", v); $("sRes").innerHTML = r.length ? rows(r, "s", false) : `<div class="err">No results for “${esc(v)}”.</div>`; }
+    catch (err) { $("sRes").innerHTML = `<div class="err">Search failed. Try again.</div>`; }
+  }, 400);
 };
 
-/* ── Promo ad: latest doc in siteAds, shown until an admin deletes it ── */
-const closeAd = () => { $("adOverlay").classList.remove("active"); document.body.style.overflow = ""; };
+/* ── clicks ── */
+const tab = t => { document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("fy").hidden = t !== "fy"; $("tr").hidden = t !== "tr"; window.scrollTo(0, 0); };
+document.addEventListener("click", e => {
+  const g = s => e.target.closest(s);
+  if (g(".tab")) return tab(g(".tab").dataset.t);
+  if (g("[data-go]")) return tab(g("[data-go]").dataset.go);
+  if (g("[data-chip]")) { chip = g("[data-chip]").dataset.chip; return renderTR(); }
+  if (g("[data-close]")) return $(g("[data-close]").dataset.close).classList.remove("open");
+  if (g("[data-bx]")) return renderBanner();
+  if (g("[data-b]")) return bannerPlay(+g("[data-b]").dataset.b);
+  if (g("[data-p]")) return openPL(+g("[data-p]").dataset.p);
+  if (g("[data-l]")) { const el = g("[data-l]"); return play(LISTS[el.dataset.l], +el.dataset.i); }
+});
+
+/* ── sidebar ── */
+const setSidebar = o => { $("sidebar").classList.toggle("active", o); $("overlay").classList.toggle("active", o); };
+$("navToggle").onclick = () => setSidebar(true);
+$("closeSidebar").onclick = $("overlay").onclick = () => setSidebar(false);
+
+/* ── store alert ── */
+const ALERTS = { android: { title: "Android Only", msg: "This version of 444Music works on Android devices only.", ok: () => { location.href = "download.html"; } }, ios: { title: "Not Available Yet", msg: "The iOS version of 444Music isn't available yet. Please check back later.", ok: null } };
+let cur = null;
+document.querySelectorAll(".store").forEach(b => b.onclick = () => { cur = ALERTS[b.dataset.os]; $("alTitle").textContent = cur.title; $("alMsg").textContent = cur.msg; $("alOv").classList.add("open"); });
+$("alOk").onclick = () => { $("alOv").classList.remove("open"); if (cur && cur.ok) cur.ok(); };
+
+/* ── promo ad (latest siteAds doc) ── */
+const closeAd = () => $("adOverlay").classList.remove("active");
 async function loadAd() {
   try {
     const snap = await getDocs(query(collection(db, "siteAds"), orderBy("createdAt", "desc"), limit(1)));
     if (snap.empty) return;
     const ad = snap.docs[0].data();
     if (!ad.imageUrl || !ad.linkUrl) return;
-    $("adImage").src = ad.imageUrl;
-    $("adLink").href = ad.linkUrl;
-    $("adOverlay").classList.add("active");
-    document.body.style.overflow = "hidden";
+    $("adImage").src = ad.imageUrl; $("adLink").href = ad.linkUrl; $("adOverlay").classList.add("active");
   } catch (e) { console.error("ad load error", e); }
 }
 $("adDismiss").onclick = closeAd;
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeAd(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeAd(); setSidebar(false); } });
 
-/* ── Auth + analytics record ── */
+/* ── profile photo (one read per session) ── */
+async function loadAvatar(user) {
+  let url = user.photoURL || sessionStorage.getItem("m4_pp") || "";
+  if (!url) { try { url = ((await getDoc(doc(db, "users", user.uid))).data() || {}).profilePic || ""; if (url) sessionStorage.setItem("m4_pp", url); } catch (e) {} }
+  if (url) { const i = $("avImg"); i.src = url; i.className = ""; }
+}
+
+/* ── auth + analytics record ── */
 onAuthStateChanged(auth, async user => {
   if (!user) { location.href = "login.html"; return; }
-  loadAd();
+  load(); loadAd(); loadAvatar(user);
   try {
     const aRef = doc(db, "analytics", user.uid);
     if ((await getDoc(aRef)).exists()) return;
