@@ -35,6 +35,20 @@ header .wrap{height:100%;display:flex;align-items:center;justify-content:space-b
 .cv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .col{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;position:absolute;inset:0}
 .col img{width:100%;height:100%;object-fit:cover}
+.pc,.sc{flex:0 0 auto;cursor:pointer;contain:layout style}
+.pc{width:150px}.sc{width:128px}
+.pc b,.sc b{display:block;font-size:14px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc span,.sc span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* playlist flyers */
+.fl{width:162px}
+.fc{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:linear-gradient(140deg,var(--g1),var(--g2));padding:11px;display:flex;flex-direction:column;justify-content:space-between}
+.fc .fbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.fc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,transparent 38%,var(--g2) 100%);opacity:.95}
+.fc>*{position:relative;z-index:1}.fc>.fbg{position:absolute}
+.flogo{height:13px;width:auto;align-self:flex-start;filter:brightness(0) invert(1);opacity:.95}
+.ft h4{font-size:21px;font-weight:800;letter-spacing:-.04em;line-height:1.02;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.ft p{font-size:11px;font-weight:600;color:rgba(255,255,255,.88);margin-top:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* paged song lists (swipe sideways, next page peeks in) */
 .pg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 0 0 16px;scrollbar-width:none}.pg::-webkit-scrollbar{display:none}
@@ -254,7 +268,7 @@ const byViews = l => [...l].sort((a, b) => (b.views || 0) - (a.views || 0));
 const cover = s => `<div class="cv">${s.artwork ? `<img loading="lazy" decoding="async" src="${esc(s.artwork)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-music"></i></div>`;
 
 const BAD = new Set(JSON.parse(sessionStorage.getItem("m4_bad") || "[]"));
-let TOP = [], NEW = [], ALL = [], BN = [], LISTS = {}, FULL = {}, TT = {}, ARTISTS = [], chip = "hot", bt = null, curArtist = null;
+let TOP = [], NEW = [], ALL = [], BN = [], LISTS = {}, PL = [], ARTISTS = [], chip = "hot", bt = null, curArtist = null;
 const PAL = shuf([["#ff5f6d", "#7a1630"], ["#4776e6", "#14246b"], ["#f7971e", "#7a3300"], ["#11998e", "#06353a"], ["#ee5a6f", "#5a0f2e"], ["#3a7bd5", "#0b1d3a"], ["#56ab2f", "#14430c"], ["#ffd60a", "#6b4a00"]]);
 
 /* ── data (cached per session to keep calls low) ── */
@@ -286,6 +300,14 @@ function pager(list, key, per, ranked) {
   for (let p = 0; p < l.length; p += per) h += `<div class="pgp">${l.slice(p, p + per).map((s, k) => row(s, key, p + k, ranked)).join("")}</div>`;
   return `<div class="pg">${h}</div>`;
 }
+
+/* ── cards ── */
+const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s)}<b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div>`;
+const names = l => [...new Set(l.map(s => s.artist))].slice(0, 3).join(", ");
+const flCard = (p, i, k) => {
+  const c = PAL[k % PAL.length], s = shuf(p.songs.filter(x => x.artistPhoto || x.artwork))[0] || {}, im = s.artistPhoto || s.artwork || "";
+  return `<div class="pc fl" data-p="${i}"><div class="fc" style="--g1:${c[0]};--g2:${c[1]}">${im ? `<img class="fbg" loading="lazy" src="${esc(im)}" alt="" onerror="this.remove()">` : ""}<img class="flogo" src="https://www.444musicdistro.com/black.png" alt=""><div class="ft"><h4>${esc(p.t)}</h4><p>${esc(names(p.songs))}</p></div></div><span>${p.songs.length} songs</span></div>`;
+};
 
 /* ── top artists ── */
 function buildArtists() {
@@ -323,33 +345,26 @@ function bannerPlay(i) {
 
 /* ── pages ── */
 function renderFY() {
-  FULL = {}; TT = {};
   ARTISTS = buildArtists();
-  const sec = (t, inner, more) => `<div class="sec"><div class="sh-h"><h2>${esc(t)}</h2>${more ? `<button class="more" ${more}>More <i class="fa-solid fa-chevron-right"></i></button>` : ""}</div>${inner}</div>`;
+  const sec = (t, inner, more) => `<div class="sec"><div class="sh-h"><h2>${esc(t)}</h2>${more ? `<button class="more" data-go="tr">More <i class="fa-solid fa-chevron-right"></i></button>` : ""}</div>${inner}</div>`;
+  const hs = inner => `<div class="hs">${inner}</div>`;
 
-  // Hot: the most streamed songs, 5 per slide
+  // Hot: the most streamed songs as a list, 5 per slide
   const hot = byViews(ALL).slice(0, 25);
-  let html = hot.length ? sec("Hot", pager(hot, "hot", 5, true), 'data-go="tr"') : "";
+  const tn = shuf(TOP.slice(0, 30)).slice(0, 12), nn = shuf(NEW.slice(0, 30)).slice(0, 15);
+  reg("tn", tn); reg("nn", nn);
 
-  // Top Artists: ranked by total streams, 3 per slide; tap one to open their songs
-  if (ARTISTS.length) html += sec("Top Artists", artistPager(ARTISTS, 3));
-
-  // New Releases
-  if (NEW.length) {
-    FULL.nw = NEW; TT.nw = "New Releases";
-    html += sec("New Releases", pager(NEW.slice(0, 25), "nw", 5, false), 'data-more="nw"');
-  }
-
-  // Genre categories as song lists (not cards)
+  // Genre playlist cards
   const gm = {};
   ALL.forEach(s => { const k = (s.genre || "").trim(); if (k) (gm[k] = gm[k] || []).push(s); });
-  shuf(Object.entries(gm).filter(([, v]) => v.length >= 5)).slice(0, 4).forEach(([k, v], n) => {
-    const key = "g" + n, sorted = byViews(v);
-    FULL[key] = sorted; TT[key] = k + " Hits";
-    html += sec(k + " Hits", pager(sorted.slice(0, 25), key, 5, true), `data-more="${key}"`);
-  });
+  PL = shuf(Object.entries(gm).filter(([, v]) => v.length >= 3)).slice(0, 8).map(([k, v]) => ({ t: k + " Hits", d: "Top " + k + " songs", songs: byViews(v) }));
 
-  $("fyBody").innerHTML = html;
+  $("fyBody").innerHTML =
+    (hot.length ? sec("Hot", pager(hot, "hot", 5, true), true) : "") +
+    sec("Trending Now", hs(tn.map((s, i) => songCard(s, i, "tn")).join("")), true) +
+    (PL.length ? sec("Genre Playlists", hs(PL.map((p, k) => flCard(p, k, k)).join(""))) : "") +
+    (ARTISTS.length ? sec("Top Artists", artistPager(ARTISTS, 3)) : "") +
+    sec("New Releases", hs(nn.map((s, i) => songCard(s, i, "nn")).join("")));
   const seen = new Set();
   BN = shuf([...shuf(TOP.slice(0, 12)).slice(0, 3), ...shuf(NEW.slice(0, 12)).slice(0, 3)]).filter(s => !seen.has(s.videoId) && seen.add(s.videoId)).slice(0, 5);
   renderBanner();
@@ -377,13 +392,12 @@ async function load() {
   }
 }
 
-/* ── full list sheet ("More") ── */
+/* ── playlist sheet (genre playlist cards) ── */
 const collage = l => { const a = l.filter(s => s.artwork).slice(0, 4); return a.length >= 4 ? `<div class="col">${a.map(s => `<img loading="lazy" src="${esc(s.artwork)}" alt="">`).join("")}</div>` : a[0] ? `<img loading="lazy" src="${esc(a[0].artwork)}" alt="">` : ""; };
-function openList(key) {
-  const songs = FULL[key]; if (!songs) return;
+function openPL(i) {
+  const p = PL[i]; if (!p) return;
   curArtist = null;
-  const fk = "f_" + key;
-  $("plBody").innerHTML = `<div class="plh"><div class="cv" style="border-radius:16px">${collage(songs)}<i class="fa-solid fa-music"></i></div><div><h1>${esc(TT[key])}</h1><p>${songs.length} songs</p><button class="bplay" data-l="${fk}" data-i="0"><i class="fa-solid fa-play"></i>Play all</button></div></div>${rows(songs, fk, true)}`;
+  $("plBody").innerHTML = `<div class="plh"><div class="cv" style="border-radius:16px">${collage(p.songs)}<i class="fa-solid fa-music"></i></div><div><h1>${esc(p.t)}</h1><p>${esc(p.d)} · ${p.songs.length} songs</p><button class="bplay" data-l="pl${i}" data-i="0"><i class="fa-solid fa-play"></i>Play all</button></div></div>${rows(p.songs, "pl" + i, true)}`;
   $("lsh").classList.add("open"); $("lsh").scrollTop = 0;
 }
 
@@ -445,7 +459,7 @@ document.addEventListener("click", e => {
   if (g("[data-close]")) return $(g("[data-close]").dataset.close).classList.remove("open");
   if (g("[data-bx]")) return renderBanner();
   if (g("[data-b]")) return bannerPlay(+g("[data-b]").dataset.b);
-  if (g("[data-more]")) return openList(g("[data-more]").dataset.more);
+  if (g("[data-p]")) return openPL(+g("[data-p]").dataset.p);
   if (g("[data-a]")) return openArtist(+g("[data-a]").dataset.a);
   if (g("[data-l]")) { const el = g("[data-l]"); return play(LISTS[el.dataset.l], +el.dataset.i); }
 });
