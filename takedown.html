@@ -160,17 +160,16 @@ textarea.input { height: auto; min-height: 168px; padding: 14px 16px; resize: no
 </div>
 
 <script>
-/* Where requests are emailed. FormSubmit's AJAX address; once the inbox is
-   confirmed you can swap the email for the private alias FormSubmit gives
-   you, so the address is not visible in this file. */
-var FORM_ENDPOINT = "https://formsubmit.co/ajax/fourfourfourbrand444@gmail.com";
-/* Email notification to the team. Get a free access key at web3forms.com
-   (enter the inbox that should receive requests; the key is emailed to you)
-   and paste it between the quotes. While it is empty, FormSubmit is used. */
+/* Email notification to the team (Web3Forms). */
 var WEB3FORMS_KEY = "f815b815-ea91-4cdf-b5b2-27c80f8f3ee4";
+/* License documents are uploaded to Cloudinary (the same account and unsigned
+   preset the rest of 444Music already uses). This no longer depends on Firebase
+   Storage, which is what was failing for every user. */
+var CLOUD_NAME = "dlbgqtvqg";
+var UPLOAD_PRESET = "glmamp2y";
 var HOME_URL = "home.html";
 
-var MIN_REASON = 40;                       /* characters the typed reason must have */
+var MIN_REASON = 40;
 var MAX_FILE_MB = 10;
 var FILE_EXT = ["pdf", "jpg", "jpeg", "png"];
 
@@ -209,7 +208,7 @@ function stepList() {
   return s;
 }
 function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function ready() { return Date.now() - renderedAt > 350; }   /* ignores accidental double taps right after a slide */
+function ready() { return Date.now() - renderedAt > 350; }
 function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
 function checkFile(f) {
   var ext = (f.name.split(".").pop() || "").toLowerCase();
@@ -400,6 +399,8 @@ backBtn.addEventListener("click", function () {
   render("back");
 });
 
+/* ───────────── sending ───────────── */
+
 function makeId() {
   var c = "abcdefghjkmnpqrstuvwxyz23456789", r = "";
   for (var i = 0; i < 8; i++) r += c.charAt(Math.floor(Math.random() * c.length));
@@ -411,64 +412,63 @@ function withTimeout(p, ms) {
     p.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
   });
 }
-/* FormSubmit version (used only while WEB3FORMS_KEY is empty). Sent as a plain
-   form post, which needs no CORS pre-check. */
-function sendMail(payload, ms) { return WEB3FORMS_KEY ? sendWeb3(payload, ms) : sendFormSubmit(payload, ms); }
+function fail(msg, detail) { var e = new Error(msg); if (detail) e.detail = detail; return e; }
 
-function sendWeb3(p, ms) {
+/* Uploads one file to Cloudinary and returns its link. PDFs go up as "raw"
+   files, pictures as images. Does not need Firebase at all. */
+function uploadDoc(file) {
+  var isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  var fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", UPLOAD_PRESET);
   var ctrl = new AbortController();
-  var t = setTimeout(function () { ctrl.abort(); }, ms);
-  var body = { access_key: WEB3FORMS_KEY, subject: p._subject, from_name: "444Music takedown page" };
-  Object.keys(p).forEach(function (k) { if (k.charAt(0) !== "_") body[k] = p[k]; });
-  return fetch("https://api.web3forms.com/submit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify(body),
-    signal: ctrl.signal
+  var t = setTimeout(function () { ctrl.abort(); }, 120000);
+  return fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/" + (isPdf ? "raw" : "image") + "/upload", {
+    method: "POST", body: fd, signal: ctrl.signal
   }).then(function (res) {
     return res.json().catch(function () { return {}; }).then(function (data) {
-      if (!res.ok || data.success === false) {
-        console.error("Takedown email failed (Web3Forms):", res.status, data);
-        var why = new Error("rejected");
-        why.detail = "HTTP " + res.status + (data && data.message ? " · " + data.message : "");
-        throw why;
+      if (!res.ok || !data.secure_url) {
+        console.error("Document upload failed:", res.status, data);
+        throw fail("rejected", "Upload " + res.status + (data && data.error && data.error.message ? " · " + data.error.message : ""));
       }
+      return data.secure_url;
     });
   }).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
 }
 
-function sendFormSubmit(payload, ms) {
-  var ctrl = new AbortController();
-  var t = setTimeout(function () { ctrl.abort(); }, ms);
-  return fetch(FORM_ENDPOINT, { method: "POST", headers: { "Accept": "application/json" }, body: new URLSearchParams(payload), signal: ctrl.signal })
-    .then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok || data.success === false || data.success === "false") {
-          console.error("Takedown email failed:", res.status, data);
-          var why = new Error("rejected");
-          why.detail = "HTTP " + res.status + (data && data.message ? " · " + data.message : "");
-          throw why;
-        }
-      });
-    })
-    .then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
-}
-
-/* Uploads both license files (one after the other). A file that already
-   uploaded is not sent again on a retry. */
+/* Uploads both documents one after the other. A file that already uploaded is
+   not sent again on a retry. */
 function uploadDocs(btn) {
   var chain = Promise.resolve();
   [["beat", "beat license"], ["song", "song license"]].forEach(function (d) {
     chain = chain.then(function () {
       if (A.urls[d[0]]) return;
       btn.innerHTML = '<span class="spin"></span>Uploading ' + d[1] + "…";
-      if (!window.uploadTakedownDoc) throw new Error("storage unavailable");
-      var file = A.files[d[0]], ext = (file.name.split(".").pop() || "pdf").toLowerCase();
-      return withTimeout(window.uploadTakedownDoc("takedownDocs/" + A.reqId + "/" + d[0] + "-license." + ext, file), 120000)
-        .then(function (url) { A.urls[d[0]] = url; });
+      return uploadDoc(A.files[d[0]]).then(function (url) { A.urls[d[0]] = url; });
     });
   });
   return chain.catch(function (e) { e.stage = "upload"; throw e; });
+}
+
+/* Email to the team through Web3Forms. */
+function sendMail(p, ms) {
+  var ctrl = new AbortController();
+  var t = setTimeout(function () { ctrl.abort(); }, ms);
+  var data = { access_key: WEB3FORMS_KEY, subject: p._subject, from_name: "444Music takedown page" };
+  Object.keys(p).forEach(function (k) { if (k.charAt(0) !== "_") data[k] = p[k]; });
+  return fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify(data),
+    signal: ctrl.signal
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (body) {
+      if (!res.ok || body.success === false) {
+        console.error("Takedown email failed:", res.status, body);
+        throw fail("rejected", "HTTP " + res.status + (body && body.message ? " · " + body.message : ""));
+      }
+    });
+  }).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
 }
 
 function saveAndMail(btn) {
@@ -481,8 +481,6 @@ function saveAndMail(btn) {
   };
   var payload = {
     _subject: "New Song Takedown Request — 444Music",
-    _template: "table",
-    _captcha: "false",
     "Request ID": A.reqId,
     "Artist name": A.artist,
     "Release title": A.title,
@@ -494,15 +492,19 @@ function saveAndMail(btn) {
     "Song license": A.urls.song,
     "Submitted": new Date().toISOString()
   };
-  /* 1) Save the request to the 444Music database (fast, and nothing is lost).
+  /* 1) Save the request to the 444Music database (fast, nothing is lost).
      2) Email the team. Once the request is saved, the email goes in the
-        background and the artist doesn't have to wait for it. */
+        background (with one retry) so the artist doesn't have to wait.
+     If the database save fails, the email must succeed or the artist sees
+     an error and can try again. */
   var stored = false;
-  var save = window.saveTakedown ? withTimeout(window.saveTakedown(A.reqId, record), 8000) : Promise.reject(new Error("storage unavailable"));
+  var save = window.saveTakedown ? withTimeout(window.saveTakedown(A.reqId, record), 8000) : Promise.reject(new Error("database unavailable"));
   return save.then(function () { stored = true; }, function (e) { console.warn("Takedown not saved to database:", e); })
     .then(function () {
       if (stored) {
-        sendMail(payload, 30000).catch(function (e) { console.warn("Takedown saved, email did not go out:", e); });
+        sendMail(payload, 30000).catch(function () {
+          setTimeout(function () { sendMail(payload, 30000).catch(function (e) { console.warn("Takedown saved, email did not go out:", e); }); }, 5000);
+        });
         return;
       }
       btn.innerHTML = '<span class="spin"></span>Still sending…';
@@ -511,7 +513,7 @@ function saveAndMail(btn) {
 }
 
 function submit() {
-  if (sending || sent || !A.confirm) return;     /* one request only, however many times it's tapped */
+  if (sending || sent || !A.confirm) return;
   var btn = document.getElementById("send"), err = document.getElementById("sendErr");
   err.textContent = "";
   if (!A.files.beat || !A.files.song) { err.textContent = "Both the beat license and the song license are required."; return; }
@@ -520,7 +522,7 @@ function submit() {
   btn.classList.add("busy");
   btn.innerHTML = '<span class="spin"></span>Sending…';
   backBtn.disabled = true;
-  if (!A.reqId) A.reqId = makeId();               /* same ID on every retry, so repeats can be spotted */
+  if (!A.reqId) A.reqId = makeId();
 
   uploadDocs(btn)
     .then(function () { return saveAndMail(btn); })
@@ -530,11 +532,12 @@ function submit() {
       backBtn.disabled = false;
       btn.classList.remove("busy");
       btn.textContent = "Try again";
+      var timedOut = e && e.name === "AbortError";
       err.textContent = !navigator.onLine ? "You’re offline. Check your connection and try again."
-        : (e && e.stage === "upload") ? "We couldn’t upload your documents. Check your connection and try again."
-        : (e && e.name === "AbortError") ? "That took too long. Check your connection and try again."
+        : (e && e.stage === "upload") ? (timedOut ? "Uploading took too long. Try again, or use smaller files." : "We couldn’t upload your documents. Please try again.")
+        : timedOut ? "That took too long. Check your connection and try again."
         : "We couldn’t send your request. Please try again in a moment.";
-      var detail = (e && e.detail) || (e && e.code) || (e && e.name !== "AbortError" ? e.message : "");
+      var detail = (e && e.detail) || (e && e.code) || (!timedOut && e && e.message) || "";
       if (detail) { var sm = document.createElement("small"); sm.textContent = detail; err.appendChild(sm); }
     });
 }
@@ -555,11 +558,11 @@ function showDone() {
 render();
 </script>
 
+<!-- Database save only. If this script fails to load, uploads and email still work. -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js";
 
 const app = initializeApp({
   apiKey:            "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
@@ -571,24 +574,22 @@ const app = initializeApp({
 });
 const db = getFirestore(app);
 const auth = getAuth(app);
-const storage = getStorage(app);
+
 let who = null;
-onAuthStateChanged(auth, (u) => { who = u; });
+const authReady = new Promise((resolve) => {
+  onAuthStateChanged(auth, (u) => { who = u; resolve(); });
+});
 
 /* Saves one takedown request. The document ID is the request ID, so a retry
-   overwrites the same request instead of creating a copy. */
-window.saveTakedown = (id, data) =>
-  setDoc(doc(db, "takedownRequests", id), Object.assign({}, data, {
+   overwrites the same request instead of creating a copy. Waits briefly for
+   the login check so the request is tied to the signed-in artist. */
+window.saveTakedown = async (id, data) => {
+  await Promise.race([authReady, new Promise((r) => setTimeout(r, 2500))]);
+  return setDoc(doc(db, "takedownRequests", id), Object.assign({}, data, {
     uid: who ? who.uid : null,
     status: "new",
     createdAt: serverTimestamp()
   }));
-
-/* Uploads one license document and returns its download link. */
-window.uploadTakedownDoc = async (path, file) => {
-  const r = storageRef(storage, path);
-  await uploadBytes(r, file, file.type ? { contentType: file.type } : undefined);
-  return getDownloadURL(r);
 };
 </script>
 </body>
