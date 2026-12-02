@@ -1039,6 +1039,7 @@ submitBtn.addEventListener('click', async () => {
 
     if (!anyError) {
       allDone = true;
+      await savePreviewFiles(tracks);
       successBanner.style.display = 'flex';
       // Each track carries its FULL artists array (name, type, spotifyUrl,
       // appleUrl) — the shape the Release Info page reads to auto-sync.
@@ -1078,6 +1079,21 @@ submitBtn.addEventListener('click', async () => {
   }
 });
 
+function savePreviewFiles(list) {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('444preview', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('audio');
+      req.onsuccess = () => {
+        const db = req.result, tx = db.transaction('audio', 'readwrite'), st = tx.objectStore('audio');
+        list.forEach(t => { if (t.fileKey && t.mp3File) st.put(t.mp3File, t.fileKey); });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = tx.onabort = () => { db.close(); resolve(); };
+      };
+      req.onerror = () => resolve();
+    } catch (e) { resolve(); }
+  });
+}
 const upState = {};
 function renderUploadPanel() {
   Object.keys(upState).forEach(k => delete upState[k]);
