@@ -646,9 +646,9 @@ const globalErrText = document.getElementById('globalErrText');
 
 // ── COVER ART CHECK ──────────────────────────────────────────────
 // AVVO rule: JPG, exactly 4000 x 4000, RGB. Read from the file header, no upload needed.
-async function checkCover(file) {
+async function checkCover(file, buf) {
   if (!/\.jpe?g$/i.test(file.name)) return 'Cover art must be a JPG file.';
-  const v = new DataView(await file.arrayBuffer());
+  const v = new DataView(buf || await file.arrayBuffer());
   if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return 'This is not a valid JPG file.';
   let p = 2;
   while (p + 4 <= v.byteLength) {
@@ -673,14 +673,24 @@ coverHero.addEventListener('click', () => coverInput.click());
 coverInput.addEventListener('change', async e => {
   const f = e.target.files[0];
   if (!f) return;
-  const problem = await checkCover(f);
+  // Copy the photo into memory straight away. On iPhone the picked file is only a
+  // temporary reference and can turn empty/damaged once the picker is cleared.
+  let buf;
+  try { buf = await f.arrayBuffer(); } catch (err) { buf = null; }
+  if (!buf || !buf.byteLength) {
+    coverInput.value = '';
+    coverErr.innerHTML = ERR_ICON + 'Could not read this image from your device. Please pick it again.';
+    coverErr.style.display = 'flex';
+    return;
+  }
+  const problem = await checkCover(f, buf);
   coverInput.value = '';
   if (problem) {
     coverErr.innerHTML = ERR_ICON + problem;
     coverErr.style.display = 'flex';
     return;
   }
-  coverFile = f;
+  coverFile = new File([buf], f.name, { type: 'image/jpeg', lastModified: Date.now() });
   coverUrl = null;
   coverErr.style.display = 'none';
   const reader = new FileReader();
@@ -692,7 +702,7 @@ coverInput.addEventListener('change', async e => {
     coverHero.classList.add('has-img');
     coverBadge.textContent = 'Added';
   };
-  reader.readAsDataURL(f);
+  reader.readAsDataURL(coverFile);
 });
 
 // ── ADD-ARTIST SHEET ENGINE ──────────────────────────────────────
