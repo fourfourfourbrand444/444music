@@ -475,6 +475,50 @@ if (/preset/i.test(msg)) return "Cover art could not be uploaded. (" + msg + ")"
 }
 
 // Guard + automatic retry (up to 3 tries) for the preset error and network errors.
+async function uploadCover(file, folder, onProgress) {
+  try {
+    return await uploadToCloudinary(file, folder, onProgress);
+  } catch (cloudErr) {
+    console.warn('Cloudinary failed, using R2 instead:', cloudErr);
+    if (onProgress) onProgress(0);
+    return await uploadImageToR2(file, onProgress);
+  }
+}
+
+async function uploadImageToR2(file, onProgress) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Please sign in again.");
+  const contentType = file.type || 'image/jpeg';
+  let info = null, lastErr = 'Could not start the cover upload.';
+  for (const kind of ['cover', 'avatar']) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/r2/upload-url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, uid: user.uid, contentType })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.uploadUrl && d.publicUrl) { info = d; break; }
+      lastErr = d.message || d.error || ('Cover storage replied ' + res.status + '.');
+    } catch (e) { lastErr = 'Network error while starting the upload.'; }
+  }
+  if (!info) throw new Error(lastErr);
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', info.uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', contentType);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300)
+      ? resolve()
+      : reject(new Error('Cover upload was refused (HTTP ' + xhr.status + ').'));
+    xhr.onerror = () => reject(new Error('Network error during the cover upload.'));
+    xhr.send(file);
+  });
+  return info.publicUrl;
+}
+
 async function uploadToCloudinary(file, folder, onProgress) {
   if (!String(CLOUDINARY_PRESET || '').trim()) {
     throw new Error("Upload is not set up correctly. Please refresh the page and try again.");
@@ -1001,7 +1045,7 @@ submitBtn.addEventListener('click', async () => {
     if (coverFile && !coverUrl) {
       updateUpRow('cover', 'Cover art', 'uploading', 0);
       try {
-        coverUrl = await uploadToCloudinary(coverFile, 'covers', pct => updateUpRow('cover', 'Cover art', 'uploading', pct));
+coverUrl = await uploadCover(coverFile, 'covers', pct => updateUpRow('cover', 'Cover art', 'uploading', pct));
       } catch (ce) {
         updateUpRow('cover', 'Cover art', 'error', 0);
         throw ce;
