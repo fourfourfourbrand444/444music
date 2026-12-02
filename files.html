@@ -246,7 +246,7 @@ details.fold[open] summary::after { transform: rotate(45deg); }
 .success-banner svg { width: 22px; height: 22px; flex-shrink: 0; }
 .success-banner-title { font-size: 16px; font-weight: 600; }
 .success-banner-sub { font-size: 13px; margin-top: 1px; opacity: 0.85; }
-.global-err { display: none; align-items: center; gap: 8px; margin-top: 20px; padding: 12px 14px; border-radius: 14px; background: rgba(255,69,58,0.14); color: var(--rose); font-size: 14px; font-weight: 500; line-height: 1.35; }
+.global-err { display: none; align-items: center; gap: 8px; margin-top: 20px; padding: 12px 14px; border-radius: 14px; background: rgba(255,69,58,0.14); color: var(--rose); font-size: 14px; font-weight: 500; line-height: 1.35; word-break: break-word; }
 .global-err svg { width: 17px; height: 17px; flex-shrink: 0; }
 
 /* ── bottom dock ── */
@@ -403,7 +403,6 @@ details.fold[open] summary::after { transform: rotate(45deg); }
         <div class="seg" id="artistTypeGroup" data-value="main">
           <button type="button" class="artist-type-pill" data-value="main">Main</button>
           <button type="button" class="artist-type-pill" data-value="featured">Featured</button>
-          
         </div>
       </div>
     </div>
@@ -418,10 +417,6 @@ details.fold[open] summary::after { transform: rotate(45deg); }
   </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════════════
-     LOGIC — unchanged: Cloudinary upload, artist model, Track 1 = only Main,
-     validation, redirect to averagee.html with ref / cover / audio params.
-     ════════════════════════════════════════════════════════════════ -->
 <script type="module">
 import { initializeApp }               from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
@@ -440,107 +435,130 @@ onAuthStateChanged(auth, user => {
   if (!user) window.location.href = "login.html";
 });
 
-// ── CLOUDINARY — same cloud + preset the Flutter app uploads to ──
-const CLOUDINARY_URL    = "https://api.cloudinary.com/v1_1/dlbgqtvqg/auto/upload";
-const CLOUDINARY_PRESET = "glmamp2y";
+const BACKEND_URL = "https://four44music-broadcast-backend.onrender.com";
 
-// One single attempt. Preset is sent FIRST, file LAST (safest order for multipart parsers).
-function uploadToCloudinaryOnce(file, folder, onProgress) {
+// ══════════════ COVER UPLOAD ══════════════
+// Order: 1) Cloudinary (several variants)  2) our own storage (R2) via backend.
+// A cover link is only accepted after the browser confirms the image really opens,
+// so a broken link can never be saved again.
+
+const CLOUDINARY_PRESET = "glmamp2y";
+const CLOUDINARY_VARIANTS = [
+  { url: "https://api.cloudinary.com/v1_1/dlbgqtvqg/auto/upload",  folder: "covers" },
+  { url: "https://api.cloudinary.com/v1_1/dlbgqtvqg/image/upload", folder: "covers" },
+  { url: "https://api.cloudinary.com/v1_1/dlbgqtvqg/image/upload", folder: null }
+];
+
+function cloudinaryOnce(variant, file) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", CLOUDINARY_URL, true);
-    xhr.upload.onprogress = e => {
-      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
+    xhr.open("POST", variant.url, true);
     xhr.onload = () => {
-      try {
-        const res = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300 && res.secure_url) resolve(res.secure_url);
-        else reject(new Error(res.error?.message || "Upload failed."));
-      } catch (e) { reject(new Error("Upload failed — invalid response.")); }
+      let res = {};
+      try { res = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status >= 200 && xhr.status < 300 && res.secure_url) resolve(res.secure_url);
+      else reject(new Error((res.error && res.error.message) || ("Cloudinary replied " + xhr.status)));
     };
-    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.onerror = () => reject(new Error("Network error reaching Cloudinary"));
     const fd = new FormData();
-    fd.append("upload_preset", String(CLOUDINARY_PRESET).trim());
-    fd.append("folder", folder);
+    fd.append("upload_preset", CLOUDINARY_PRESET);
+    if (variant.folder) fd.append("folder", variant.folder);
     fd.append("file", file);
     xhr.send(fd);
   });
 }
 
-function friendlyUploadError(msg) {
-if (/preset/i.test(msg)) return "Cover art could not be uploaded. (" + msg + ")";
-  if (/network/i.test(msg)) return "Network error while uploading. Check your connection and try again.";
-  return msg || "Upload failed. Please try again.";
-}
-
-// Guard + automatic retry (up to 3 tries) for the preset error and network errors.
-async function uploadCover(file, folder, onProgress) {
-  try {
-    return await uploadToCloudinary(file, folder, onProgress);
-  } catch (cloudErr) {
-    console.warn('Cloudinary failed, using R2 instead:', cloudErr);
-    if (onProgress) onProgress(0);
-    return await uploadImageToR2(file, onProgress);
-  }
-}
-
-async function uploadImageToR2(file, onProgress) {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Please sign in again.");
-  const contentType = file.type || 'image/jpeg';
-  let info = null, lastErr = 'Could not start the cover upload.';
-  for (const kind of ['cover', 'avatar']) {
+async function uploadToCloudinary(file, onProgress) {
+  let lastMsg = "";
+  for (const v of CLOUDINARY_VARIANTS) {
     try {
-      const res = await fetch(`${BACKEND_URL}/r2/upload-url`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, uid: user.uid, contentType })
-      });
-      const d = await res.json().catch(() => ({}));
-      if (res.ok && d.uploadUrl && d.publicUrl) { info = d; break; }
-      lastErr = d.message || d.error || ('Cover storage replied ' + res.status + '.');
-    } catch (e) { lastErr = 'Network error while starting the upload.'; }
+      if (onProgress) onProgress(10);
+      const url = await cloudinaryOnce(v, file);
+      if (onProgress) onProgress(100);
+      return url;
+    } catch (e) { lastMsg = e && e.message ? e.message : "unknown"; }
   }
-  if (!info) throw new Error(lastErr);
-  await new Promise((resolve, reject) => {
+  throw new Error(lastMsg);
+}
+
+function putFile(url, file, contentType, onProgress) {
+  return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('PUT', info.uploadUrl, true);
-    xhr.setRequestHeader('Content-Type', contentType);
+    xhr.open("PUT", url, true);
+    xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = e => {
       if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300)
       ? resolve()
-      : reject(new Error('Cover upload was refused (HTTP ' + xhr.status + ').'));
-    xhr.onerror = () => reject(new Error('Network error during the cover upload.'));
+      : reject(new Error("storage refused the file (HTTP " + xhr.status + ")"));
+    xhr.onerror = () => reject(new Error("network error sending file to storage (storage may not allow uploads from this website)"));
     xhr.send(file);
   });
-  return info.publicUrl;
 }
 
-async function uploadToCloudinary(file, folder, onProgress) {
-  if (!String(CLOUDINARY_PRESET || '').trim()) {
-    throw new Error("Upload is not set up correctly. Please refresh the page and try again.");
+function imageOpensOnce(url) {
+  return new Promise(resolve => {
+    const im = new Image();
+    const t = setTimeout(() => resolve(false), 12000);
+    im.onload  = () => { clearTimeout(t); resolve(true); };
+    im.onerror = () => { clearTimeout(t); resolve(false); };
+    im.src = url + (url.includes("?") ? "&" : "?") + "chk=" + Date.now();
+  });
+}
+async function checkImageOpens(url) {
+  for (let i = 0; i < 2; i++) {
+    if (await imageOpensOnce(url)) return;
+    await new Promise(r => setTimeout(r, 1200));
   }
-  let lastMsg = '';
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  throw new Error("file was stored but its link does not open (storage is not public)");
+}
+
+async function uploadImageToR2(file, onProgress) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("please sign in again");
+  const contentType = file.type || "image/jpeg";
+  let lastErr = "could not start the storage upload";
+  for (const kind of ["avatar", "cover"]) {
     try {
-      return await uploadToCloudinaryOnce(file, folder, onProgress);
-    } catch (e) {
-      lastMsg = (e && e.message) ? e.message : '';
-      const retryable = /preset must be specified|network/i.test(lastMsg);
-      if (!retryable || attempt === 3) break;
+      const res = await fetch(BACKEND_URL + "/r2/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, uid: user.uid, contentType })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!(res.ok && d.uploadUrl && d.publicUrl)) {
+        lastErr = "[" + kind + "] " + (d.message || d.error || ("backend replied " + res.status));
+        continue;
+      }
       if (onProgress) onProgress(0);
-      await new Promise(r => setTimeout(r, 800 * attempt));
+      await putFile(d.uploadUrl, file, contentType, onProgress);
+      await checkImageOpens(d.publicUrl);
+      return d.publicUrl;
+    } catch (e) {
+      lastErr = "[" + kind + "] " + ((e && e.message) ? e.message : lastErr);
     }
   }
-  throw new Error(friendlyUploadError(lastMsg));
+  throw new Error(lastErr);
 }
 
-// ── R2 AUDIO — private bucket, upload link comes from our backend ──
-const BACKEND_URL = "https://four44music-broadcast-backend.onrender.com";
+async function uploadCover(file, onProgress) {
+  let cloudErr = "";
+  try {
+    return await uploadToCloudinary(file, onProgress);
+  } catch (e) {
+    cloudErr = e && e.message ? e.message : "failed";
+    console.warn("Cloudinary failed:", cloudErr);
+  }
+  try {
+    return await uploadImageToR2(file, onProgress);
+  } catch (e2) {
+    const r2Err = e2 && e2.message ? e2.message : "failed";
+    throw new Error("Cover art could not be uploaded. Cloudinary: " + cloudErr + " | Storage: " + r2Err);
+  }
+}
 
+// ══════════════ AUDIO (R2, private) ══════════════
 async function uploadWavToR2(file, onProgress) {
   const user = auth.currentUser;
   if (!user) throw new Error("Please sign in again.");
@@ -626,7 +644,7 @@ const successBanner = document.getElementById('successBanner');
 const globalErr   = document.getElementById('globalErr');
 const globalErrText = document.getElementById('globalErrText');
 
-// ── COVER ART ────────────────────────────────────────────────────
+// ── COVER ART CHECK ──────────────────────────────────────────────
 // AVVO rule: JPG, exactly 4000 x 4000, RGB. Read from the file header, no upload needed.
 async function checkCover(file) {
   if (!/\.jpe?g$/i.test(file.name)) return 'Cover art must be a JPG file.';
@@ -663,6 +681,7 @@ coverInput.addEventListener('change', async e => {
     return;
   }
   coverFile = f;
+  coverUrl = null;
   coverErr.style.display = 'none';
   const reader = new FileReader();
   reader.onload = ev => {
@@ -694,16 +713,14 @@ artistNameInput.addEventListener('input', () => { artistNameRow.classList.remove
 
 artistTypeGroup.querySelectorAll('.artist-type-pill').forEach(p => {
   p.addEventListener('click', () => {
-    if (p.style.display === 'none') return; // Main pill hidden on non-first tracks
+    if (p.style.display === 'none') return;
     artistTypeGroup.querySelectorAll('.artist-type-pill').forEach(x => x.classList.remove('selected'));
     p.classList.add('selected');
     artistTypeGroup.dataset.value = p.dataset.value;
   });
 });
 
-// Only Track 1 may tag an artist as "Main". Every other track only
-// offers Featured / Secondary, so a release can never end up with
-// more than one Main artist.
+// Only Track 1 may tag an artist as "Main".
 function promptForArtist(existing, isFirstTrack, trackHasMain) {
   return new Promise(resolve => {
     artistDialogTitle.textContent = existing ? 'Edit artist' : 'Add artist';
@@ -718,11 +735,11 @@ function promptForArtist(existing, isFirstTrack, trackHasMain) {
     if (!type) {
       type = (isFirstTrack && !trackHasMain) ? 'main' : 'featured';
     }
-    if (!isFirstTrack && type === 'main') type = 'featured'; // safety net
+    if (!isFirstTrack && type === 'main') type = 'featured';
     artistTypeGroup.dataset.value = type;
     artistTypeGroup.querySelectorAll('.artist-type-pill').forEach(p => p.classList.toggle('selected', p.dataset.value === type));
     artistNameRow.classList.remove('invalid');
-   artistNameErr.style.display = 'none';
+    artistNameErr.style.display = 'none';
     artistOverlay.classList.add('open');
     setTimeout(() => artistNameInput.focus(), 50);
 
@@ -734,7 +751,7 @@ function promptForArtist(existing, isFirstTrack, trackHasMain) {
     }
     function onSave() {
       const name = artistNameInput.value.trim();
-     if (!name) { artistNameRow.classList.add('invalid'); return; }
+      if (!name) { artistNameRow.classList.add('invalid'); return; }
       const bad = badNameChars(name);
       if (bad.length) {
         artistNameRow.classList.add('invalid');
@@ -743,8 +760,8 @@ function promptForArtist(existing, isFirstTrack, trackHasMain) {
         return;
       }
       let chosenType = artistTypeGroup.dataset.value;
-           if (!isFirstTrack && chosenType === 'main') chosenType = 'featured'; // hard safety net
-      if (chosenType === 'secondary') chosenType = 'featured'; // AVVO has no secondary role
+      if (!isFirstTrack && chosenType === 'main') chosenType = 'featured';
+      if (chosenType === 'secondary') chosenType = 'featured';
       cleanup({
         name,
         type: chosenType,
@@ -766,8 +783,6 @@ function updateSubmitLabel(){
   submitLabel.textContent = `Upload ${tracks.length} track${tracks.length > 1 ? 's' : ''}`;
 }
 
-// Only tracks[0] may hold a Main-tagged artist. If order shifts, any
-// stray Main on a later track is downgraded to Featured before render.
 function normalizeArtistTypes() {
   tracks.forEach((t, i) => {
     if (i === 0) return;
@@ -857,8 +872,8 @@ function buildTrackRow(t, i) {
           ${t.mp3FileName ? `
             <div class="zone-title">${escHtml(t.mp3FileName)}</div>
             <div class="zone-sub">${t.mp3File ? fmtBytes(t.mp3File.size) : ''}</div>` : `
-           <div class="zone-title empty">Choose WAV</div>
-                      <div class="zone-sub">WAV, 16-bit+, 44.1 kHz+, stereo</div>`}
+            <div class="zone-title empty">Choose WAV</div>
+            <div class="zone-sub">WAV, 16-bit+, 44.1 kHz+, stereo</div>`}
         </div>
         ${t.mp3FileName && !locked ? `<span class="zone-swap">Replace</span>` : ''}
       </div>
@@ -944,7 +959,7 @@ function buildTrackRow(t, i) {
   return row;
 }
 
-// AVVO rule: WAV, 16-bit or higher, 44.1 kHz or higher, stereo. Read from the real WAV header.
+// AVVO rule: WAV, 16-bit or higher, 44.1 kHz or higher, stereo.
 async function checkWav(file) {
   const buf = await file.slice(0, 65536).arrayBuffer();
   const v = new DataView(buf);
@@ -1045,7 +1060,7 @@ submitBtn.addEventListener('click', async () => {
     if (coverFile && !coverUrl) {
       updateUpRow('cover', 'Cover art', 'uploading', 0);
       try {
-coverUrl = await uploadCover(coverFile, 'covers', pct => updateUpRow('cover', 'Cover art', 'uploading', pct));
+        coverUrl = await uploadCover(coverFile, pct => updateUpRow('cover', 'Cover art', 'uploading', pct));
       } catch (ce) {
         updateUpRow('cover', 'Cover art', 'error', 0);
         throw ce;
@@ -1062,7 +1077,7 @@ coverUrl = await uploadCover(coverFile, 'covers', pct => updateUpRow('cover', 'C
       updateUpRow(t.id, t.releaseTitle || 'Track', 'uploading', 0);
       renderTracks();
       try {
-              t.fileKey = await uploadWavToR2(t.mp3File, pct => {
+        t.fileKey = await uploadWavToR2(t.mp3File, pct => {
           t.progress = pct;
           updateUpRow(t.id, t.releaseTitle || 'Track', 'uploading', pct);
           renderTracks();
@@ -1085,14 +1100,12 @@ coverUrl = await uploadCover(coverFile, 'covers', pct => updateUpRow('cover', 'C
       allDone = true;
       await savePreviewFiles(tracks);
       successBanner.style.display = 'flex';
-      // Each track carries its FULL artists array (name, type, spotifyUrl,
-      // appleUrl) — the shape the Release Info page reads to auto-sync.
       const audioFiles = tracks
-                .filter(t => t.fileKey)
+        .filter(t => t.fileKey)
         .map(t => ({
           title: t.releaseTitle.trim(),
           artists: t.artists.map(a => ({ name: a.name, type: a.type, spotifyUrl: a.spotifyUrl, appleUrl: a.appleUrl })),
-                    key: t.fileKey,
+          key: t.fileKey,
           url: 'r2:' + t.fileKey
         }));
       const existing = new URLSearchParams(window.location.search);
