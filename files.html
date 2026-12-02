@@ -500,7 +500,7 @@ function putFile(url, file, contentType, onProgress) {
 function imageOpensOnce(url) {
   return new Promise(resolve => {
     const im = new Image();
-    const t = setTimeout(() => resolve(false), 12000);
+    const t = setTimeout(() => resolve(false), 40000);
     im.onload  = () => { clearTimeout(t); resolve(true); };
     im.onerror = () => { clearTimeout(t); resolve(false); };
     im.src = url + (url.includes("?") ? "&" : "?") + "chk=" + Date.now();
@@ -511,7 +511,7 @@ async function checkImageOpens(url) {
     if (await imageOpensOnce(url)) return;
     await new Promise(r => setTimeout(r, 1200));
   }
-  throw new Error("file was stored but its link does not open (storage is not public)");
+  throw new Error("file was stored but its link does not open. Link tried: " + url);
 }
 
 async function uploadImageToR2(file, onProgress) {
