@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Review — 444Music</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#000;--s1:#1c1c1e;--s2:#2c2c2e;--s3:#636366;--sep:rgba(84,84,88,.55);--fill:rgba(120,120,128,.24);--t1:#fff;--t2:rgba(235,235,245,.6);--t3:rgba(235,235,245,.3);--blue:#0a84ff;--yellow:#fdeb0d;--green:#30d158;--rose:#ff453a;--ease:cubic-bezier(.32,.72,0,1);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Helvetica Neue",Roboto,Arial,sans-serif}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--t1);min-height:100vh;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+.shell{max-width:640px;margin:0 auto;padding:0 16px calc(170px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;height:56px;margin:0 -16px;padding:0 16px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}
+.back{width:36px;height:36px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;transition:transform .3s var(--ease)}
+.back:active{transform:scale(.92)}.back svg{width:16px;height:16px}
+.bar-title{font-size:17px;font-weight:600}.bar-gap{width:36px}
+.hero{padding:14px 4px 6px}.hero h1{font-size:34px;font-weight:700;letter-spacing:-.04em;line-height:1.1}
+.hero p{font-size:17px;color:var(--t2);margin-top:6px;line-height:1.4}
+.note{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;font-size:14px;font-weight:500;line-height:1.4;background:rgba(255,69,58,.14);color:var(--rose)}
+.note svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;margin:30px 16px 8px}
+.sh h2{font-size:13px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.sh span{font-size:13px;color:var(--t3)}.sh span.req{color:var(--yellow)}
+.sf{margin:8px 16px 0;font-size:13px;line-height:1.4;color:var(--t2)}
+.group{background:var(--s1);border-radius:16px;overflow:hidden;transition:box-shadow .25s ease}
+.group.bad{box-shadow:0 0 0 1.5px var(--rose)}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;transition:background-color .2s ease}
+.row+.row::before,.arow::before,.credit+.credit::before,.pcard+.pcard::before{content:'';position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.row .l{flex:0 0 120px;font-size:16px}
+.row.bad{background:rgba(255,69,58,.12)}.row.bad .l{color:var(--rose)}
+.row input,.row select{flex:1;min-width:0;width:100%;padding:15px 0;background:none;border:0;outline:0;color:var(--t1);font:inherit;font-size:16px;text-align:right;appearance:none;-webkit-appearance:none;border-radius:0}
+.row input::placeholder{color:var(--t3)}.row input[readonly]{color:var(--t2)}
+.row select{text-align-last:right;padding-right:20px;cursor:pointer}.row select:disabled{opacity:.5}
+option{background:var(--s2);color:var(--t1)}
+.sel{position:relative;flex:1;min-width:0;display:flex}
+.sel::after{content:'';position:absolute;right:3px;top:50%;width:7px;height:7px;pointer-events:none;border-right:2px solid var(--t3);border-bottom:2px solid var(--t3);transform:translateY(-70%) rotate(45deg)}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill);margin-left:auto;flex:0 0 auto}
+.seg.locked{opacity:.45;pointer-events:none}
+.pill{min-width:64px;padding:6px 12px;border-radius:7px;font-size:14px;font-weight:500;transition:background-color .25s ease}
+.pill.on{background:var(--s3);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.cover{display:block;width:min(100%,300px);aspect-ratio:1/1;margin:20px auto 0;border-radius:22px;object-fit:cover;background:var(--s1);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.08)}
+.pcard{position:relative;padding:14px 16px 16px}
+.ph{display:flex;align-items:center;gap:12px}
+.tnum{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.pt{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps{font-size:13px;color:var(--t2);margin-top:2px;line-height:1.4}
+.pm{min-width:0;flex:1}
+audio{display:block;width:100%;height:42px;margin-top:12px;color-scheme:dark}
+.arow{position:relative;display:flex;align-items:center;gap:8px;padding:8px 16px}
+.arow input{flex:1;min-width:0;padding:11px 12px;border:0;outline:0;border-radius:10px;background:var(--s2);color:var(--t1);font:inherit;font-size:16px}
+.arow .sel{flex:0 0 108px}
+.arow select,.credit select{width:100%;padding:11px 28px 11px 12px;border:0;outline:0;border-radius:10px;background:var(--s2);color:var(--t1);font:inherit;font-size:15px;appearance:none;-webkit-appearance:none}
+.arow .sel::after{right:12px}
+.arow.bad input,.credit.bad input{box-shadow:inset 0 0 0 1.5px var(--rose)}
+.x{width:28px;height:28px;border-radius:50%;flex-shrink:0;background:var(--fill);color:var(--t2);display:flex;align-items:center;justify-content:center}
+.x svg{width:10px;height:10px}
+.credit{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}
+.credit input{width:100%;padding:11px 12px;border:0;outline:0;border-radius:10px;background:var(--s2);color:var(--t1);font:inherit;font-size:16px}
+.credit .full{grid-column:1/-1}.credit .cn{font-size:13px;color:var(--t2);align-self:center}
+.credit .sel{display:block}.credit .sel::after{right:12px}
+.add{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 16px;font-size:16px;font-weight:500;color:var(--yellow);text-align:left}
+.add:active{background:rgba(255,255,255,.06)}
+.add .plus{width:22px;height:22px;border-radius:50%;background:var(--yellow);color:#000;display:flex;align-items:center;justify-content:center}
+.add .plus svg{width:12px;height:12px}
+.row.ta{display:block;padding:8px 16px 14px;min-height:0}
+.row.ta textarea{width:100%;min-height:150px;padding:8px 0;background:none;border:0;outline:0;resize:vertical;color:var(--t1);font:inherit;font-size:16px;line-height:1.5}
+.row.ta textarea::placeholder{color:var(--t3)}
+.agree{display:flex;align-items:flex-start;gap:14px;padding:16px}
+.tick{width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--yellow);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tick svg{width:13px;height:13px;color:#000}
+.agree p{font-size:15px;line-height:1.45}
+.empty{padding:70px 12px;text-align:center}.empty h1{font-size:26px;letter-spacing:-.03em}
+.empty p{color:var(--t2);margin:8px 0 22px;line-height:1.45}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:999px;background:var(--yellow);color:#000;font-size:17px;font-weight:600;transition:transform .3s var(--ease),opacity .2s ease}
+.btn:active:not(:disabled){transform:scale(.98)}.btn:disabled{opacity:.4;cursor:default}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:200;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.72);border-top:.5px solid var(--sep);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}
+.dock-in{max-width:640px;margin:0 auto}
+.dock small{display:block;margin-bottom:10px;text-align:center;font-size:13px;line-height:1.4;color:var(--t2)}
+#statusMsg{margin-bottom:10px;text-align:center;font-size:14px;font-weight:500;line-height:1.35;color:var(--t2)}
+#statusMsg:empty{display:none}#statusMsg.error{color:var(--rose)}#statusMsg.success{color:var(--green)}
+.ov{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.ov.show{opacity:1;pointer-events:auto}
+.alert{width:290px;border-radius:16px;overflow:hidden;text-align:center;background:rgba(44,44,46,.96);transform:scale(1.12);opacity:0;transition:transform .4s var(--ease),opacity .25s ease}
+.ov.show .alert{transform:scale(1);opacity:1}
+.alert-b{padding:20px 16px 18px}.alert h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.alert p{font-size:13px;line-height:1.45;color:rgba(255,255,255,.85)}
+.alert-a{display:flex;border-top:.5px solid var(--sep)}
+.alert-a button{flex:1;padding:14px 8px;font-size:17px;color:var(--blue)}
+.alert-a button+button{border-left:.5px solid var(--sep);font-weight:600;color:var(--rose)}
+.alert-a button:active{background:rgba(255,255,255,.1)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:420px){.row .l{flex-basis:104px;font-size:15px}.hero h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <button type="button" class="back" onclick="history.back()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <span class="bar-title">Review</span><span class="bar-gap"></span>
+  </header>
+
+  <div class="hero">
+    <h1>Review your release</h1>
+  </div>
+  <div class="note" id="topNote">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>Once you proceed, this release is final and can’t be edited or replaced.</span>
+  </div>
+
+  <div id="media"></div>
+  <form id="form" novalidate onsubmit="return false"></form>
+
+  <div class="dock" id="dock">
+    <div class="dock-in">
+      <div id="statusMsg"></div>
+      <button class="btn" id="proceedBtn" type="button">Proceed</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="alert" role="alertdialog" aria-modal="true">
+    <div class="alert-b">
+      <h3>Send this release?</h3>
+      <p>After this, you can’t edit it or replace the audio or cover. Make sure every detail is correct.</p>
+    </div>
+    <div class="alert-a"><button type="button" id="keepBtn">Keep editing</button><button type="button" id="sendBtn">Send release</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { getFirestore, collection, updateDoc, query, where, getDocs } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
+  authDomain: "usersubmissionsportal.firebaseapp.com",
+  projectId: "usersubmissionsportal",
+  storageBucket: "usersubmissionsportal.firebasestorage.app",
+  messagingSenderId: "734783502459",
+  appId: "1:734783502459:web:cfa2cc5de6976003b24ade"
+});
+const auth = getAuth(app), db = getFirestore(app);
+
+/* ── lists ── */
+const GS = {
+ "Pop":["Synth-Pop","Electropop","Indie Pop","Dream Pop","Art Pop","Dance Pop","Teen Pop"],
+ "Rock":["Alternative","Progressive","Psychedelic","Post-Rock","Garage","Grunge","Punk Rock"],
+ "Hip-Hop/Rap":["Hip-Hop","Rap","Boom Bap","Cloud Rap","Conscious","Gangsta","Lo-Fi Hip-Hop","Trap Rap","Drill Rap","Mumble Rap"],
+ "R&B":["Neo-Soul","Contemporary R&B","Quiet Storm","New Jack Swing"],
+ "Electronic":["Ambient","Dubstep","Drum & Bass","IDM","Trance","Deep House","Progressive House"],
+ "Jazz":["Smooth Jazz","Bebop","Cool Jazz","Free Jazz","Fusion"],
+ "Classical":["Baroque","Romantic","Modern Classical","Orchestral","Chamber Music"],
+ "Country":["Country Pop","Alt-Country","Bluegrass","Outlaw Country"],
+ "Latin":["Salsa","Bachata","Cumbia","Latin Pop","Latin Trap"],
+ "Reggaeton":["Reggaeton Romantico","Perreo","Dembow"],
+ "K-Pop":["K-Pop Boy Group","K-Pop Girl Group","K-R&B","K-Hip-Hop"],
+ "Indie":["Indie Rock","Indie Pop","Indie Folk","Indie Electronic"],
+ "Metal":["Heavy Metal","Death Metal","Black Metal","Nu Metal","Metalcore"],
+ "Punk":["Pop Punk","Hardcore","Post-Punk","Ska Punk"],
+ "Blues":["Delta Blues","Chicago Blues","Electric Blues","Blues Rock"],
+ "Soul":["Northern Soul","Southern Soul","Neo-Soul"],
+ "Funk":["P-Funk","Electro Funk","Go-Go"],
+ "Disco":[],
+ "House":["Deep House","Tech House","Progressive House","Acid House"],
+ "Techno":["Minimal Techno","Detroit Techno","Industrial Techno"],
+ "Trap":["Trap","Melodic Trap","Hard Trap","Phonk"],
+ "Drill":["UK Drill","NY Drill","Chicago Drill"],
+ "Afrobeat":["Afrobeats","Afro-Pop","Afro-Swing","Amapiano"],
+ "Dancehall":["Dancehall","Bashment","Soca"],
+ "Folk":["Folk Rock","Acoustic Folk","Neo-Folk","World Folk"],
+ "Other":[]
+};
+const GENRES = Object.keys(GS);
+const LANGS = ["Русский","English","Español","Français","Deutsch","Italiano","Português","日本語","한국어","中文","العربية","हिन्दी","Türkçe","Nederlands","Polski","Svenska","Norsk","Suomi","Dansk","Čeština","Română","Magyar","Ελληνικά","Українська","O'zbek","Қазақ","தமிழ்","తెలుగు","ไทย","Tiếng Việt","Bahasa Indonesia","Bahasa Melayu","Filipino","Kiswahili","Other"];
+const COUNTRIES = ["Ghana","Nigeria","Kenya","South Africa","Uganda","Tanzania","Cameroon","United States of America","United Kingdom, The","Canada","Australia","France","Germany","Brazil","India","Jamaica","Trinidad and Tobago","Senegal","Ethiopia","Zimbabwe","Other"];
+const VERSIONS = ["Original","Radio Edit","Extended Mix","Remix","Acoustic","Live","Instrumental","Remastered","Cover","Sped Up","Slowed","Other"];
+const ROLES = {
+ producer:["Producer","Executive Producer","Co-Producer","Beat Maker","Mixing Engineer","Mastering Engineer","Recording Engineer","Vocal Producer","Sound Designer","Re-mixer","Programmer","Audio Editor"],
+ writer:["Songwriter","Lyricist","Composer","Co-Writer","Melody Writer","Arranger","Top-Liner","Concept Writer"],
+ publishing:["Publisher","Co-Publisher","Administrator"],
+ musician:["Vocalist","Background Vocalist","Lead Vocalist","Rapper","Guitarist","Bassist","Drummer","Pianist","Keyboardist","DJ / Turntablist","Session Musician","String Arranger"]
+};
+const CR_TITLE = { producer:"Producers & engineers", writer:"Songwriters & composers", publishing:"Publishers", musician:"Musicians & performers" };
+const CR_NOUN = { producer:"Producer", writer:"Songwriter", publishing:"Publisher", musician:"Musician" };
+const CR_REQ = { producer:1, writer:1, publishing:1, musician:0 };
+
+/* ── helpers ── */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const getP = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+const setP = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const fmtBytes = (b) => b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const SPIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" width="17" height="17" style="animation:spin .7s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M20 6 9 17l-5-5"/></svg>';
+const XICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+const BAD_NAME_RE = /[,<>{}\[\]"]/g;
+function badChars(s) {
+  const str = String(s || ""), out = Array.from(new Set(str.match(BAD_NAME_RE) || []));
+  let depth = 0, broken = false;
+  for (const ch of str) { if (ch === "(") depth++; else if (ch === ")" && --depth < 0) { broken = true; break; } }
+  if (broken || depth !== 0) out.push("OPEN");
+  return out;
+}
+function nameMsg(name, bad) {
+  const chars = bad.filter((x) => x !== "OPEN"), parts = [];
+  if (chars.length) parts.push("can’t contain " + chars.join(" "));
+  if (bad.includes("OPEN")) parts.push("has a bracket ( ) that is not closed");
+  return 'Artist name "' + name + '" ' + parts.join(" and ") + "." + (bad.includes(",") ? " Add each artist separately instead of using commas." : "");
+}
+
+/* ── preview audio (kept on this device by the upload page) ── */
+function getBlob(key) {
+  return new Promise((res) => {
+    try {
+      const r = indexedDB.open("444preview", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("audio");
+      r.onsuccess = () => {
+        try {
+          const g = r.result.transaction("audio").objectStore("audio").get(key);
+          g.onsuccess = () => { r.result.close(); res(g.result || null); };
+          g.onerror = () => res(null);
+        } catch (e) { res(null); }
+      };
+      r.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+
+/* ── the release being reviewed (loaded from the saved submission) ── */
+let D = null, O = null, ref = null, user = null, sending = false;
+
+function empty(title, text, label, href) {
+  document.querySelector(".hero").style.display = "none";
+  $("topNote").style.display = "none";
+  $("dock").style.display = "none";
+  $("media").innerHTML = "";
+  $("form").innerHTML = '<div class="empty"><h1>' + title + "</h1><p>" + text + '</p><a class="btn" href="' + href + '" style="text-decoration:none">' + label + "</a></div>";
+}
+$("form").innerHTML = '<p class="sf" style="text-align:center;margin-top:40px">Loading your release…</p>';
+
+function fixGenres() {
+  if (!(GS[D.genre] || []).includes(D.mainGenreSub)) D.mainGenreSub = "";
+  if (D.alternateGenre === D.genre) D.alternateGenre = "";
+  if (!(GS[D.alternateGenre] || []).includes(D.alternateGenreSub)) D.alternateGenreSub = "";
+}
+function forced() { return D.publicDomainStatus !== "No" || D.isCompilation === true || D.isOriginal === false || D.version === "Cover"; }
+function applyRules() {
+  if (forced()) ["youtube_content_id", "facebook_monetization", "tiktok_monetization"].forEach((k) => { D.agreements[k] = false; });
+}
+function mainNames() {
+  const out = [];
+  D.audioFiles.forEach((t) => t.artists.forEach((a) => {
+    const n = (a.name || "").trim();
+    if (a.type === "main" && n && !out.some((x) => x.toLowerCase() === n.toLowerCase())) out.push(n);
+  }));
+  return out;
+}
+
+/* ── media (cover + players) — drawn once so playback is never interrupted ── */
+async function renderMedia() {
+  let html = "";
+  if (D.coverURL) html += '<img class="cover" src="' + esc(D.coverURL) + '" alt="Cover art">';
+  html += '<div class="sh"><h2>Cover &amp; audio</h2><span>' + D.audioFiles.length + " track" + (D.audioFiles.length === 1 ? "" : "s") + "</span></div>";
+  html += '<div class="group" id="players"></div><p class="sf">Replacing the cover or a track means going back to Upload Files.</p>';
+  $("media").innerHTML = html;
+  const wrap = $("players");
+  for (let i = 0; i < D.audioFiles.length; i++) {
+    const t = D.audioFiles[i], key = String(t.url || "").replace(/^r2:/, "");
+    const blob = await getBlob(key);
+    const name = blob && blob.name ? blob.name : key.split("/").pop();
+    const card = document.createElement("div");
+    card.className = "pcard";
+    card.innerHTML = '<div class="ph"><div class="tnum">' + (i + 1) + '</div><div class="pm"><div class="pt">' + esc(name) + '</div><div class="ps">' +
+      (blob ? fmtBytes(blob.size) : "Preview isn’t available on this device. Your file is uploaded safely.") + "</div></div></div>";
+    if (blob) {
+      const a = document.createElement("audio");
+      a.controls = true; a.preload = "metadata"; a.src = URL.createObjectURL(blob);
+      card.appendChild(a);
+    }
+    wrap.appendChild(card);
+  }
+}
+
+/* ── form ── */
+const opts = (items, cur, blank) => (blank != null ? '<option value="">' + blank + "</option>" : "") + items.map((x) => "<option" + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>").join("");
+const row = (label, key, inner) => '<label class="row" data-row="' + key + '"><span class="l">' + label + "</span>" + inner + "</label>";
+const text = (label, key, o = {}) => row(label, key, '<input data-k="' + key + '"' + (o.date ? ' data-date="1" type="date"' : ' type="' + (o.type || "text") + '"') +
+  ' value="' + esc(o.date ? String(getP(D, key) || "").slice(0, 10) : (getP(D, key) || "")) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : "") + (o.max ? ' maxlength="' + o.max + '"' : "") + (o.ro ? " readonly" : "") + (o.min ? ' min="' + o.min + '"' : "") + ' autocomplete="off">');
+const select = (label, key, items, o = {}) => row(label, key, '<div class="sel"><select data-k="' + key + '"' + (o.dis ? " disabled" : "") + ">" + opts(items, getP(D, key), o.blank) + "</select></div>");
+const seg = (label, key, vals, o = {}) => '<div class="row" data-row="' + key + '"><span class="l">' + label + '</span><div class="seg' + (o.lock ? " locked" : "") + '" data-seg="' + key + '"' + (o.bool ? ' data-bool="1"' : "") + ">" +
+  vals.map((v) => { const cur = o.bool ? (getP(D, key) ? "Yes" : "No") : getP(D, key); return '<button type="button" class="pill' + (cur === v ? " on" : "") + '" data-v="' + v + '">' + v + "</button>"; }).join("") + "</div></div>";
+const YN = ["Yes", "No"];
+
+function creditBlock(type) {
+  const list = D.credits[type];
+  const rows = list.map((c, i) => '<div class="credit" data-row="credits.' + type + "." + i + '"><span class="cn">' + CR_NOUN[type] + " " + (i + 1) + '</span><button type="button" class="x" data-act="rmcr:' + type + ":" + i + '" aria-label="Remove">' + XICON + "</button>" +
+    '<input class="full" data-k="credits.' + type + "." + i + '.name" placeholder="Full name" value="' + esc(c.name) + '" autocomplete="off">' +
+    '<div class="sel full"><select data-k="credits.' + type + "." + i + '.role">' + opts(ROLES[type], c.role, "Role") + "</select></div>" +
+    (type === "writer" ? '<input class="full" data-k="credits.' + type + "." + i + '.ipi" placeholder="IPI / CAE number (optional)" value="' + esc(c.ipi || "") + '" autocomplete="off">' : "") + "</div>").join("");
+  return '<div class="sh"><h2>' + CR_TITLE[type] + "</h2><span" + (CR_REQ[type] ? ' class="req">Required' : ">Optional") + '</span></div><div class="group" id="sec-' + type + '">' + rows +
+    '<button type="button" class="add" data-act="addcr:' + type + '"><span class="plus">' + PLUS + "</span>Add " + CR_NOUN[type].toLowerCase() + "</button></div>";
+}
+
+function trackBlock(t, i) {
+  const rows = t.artists.map((a, j) => '<div class="arow" data-row="audioFiles.' + i + ".artists." + j + '"><input data-k="audioFiles.' + i + ".artists." + j + '.name" placeholder="Artist name" value="' + esc(a.name) + '" autocomplete="off">' +
+    '<div class="sel"><select data-k="audioFiles.' + i + ".artists." + j + '.type"><option value="featured"' + (a.type !== "main" ? " selected" : "") + ">Featured</option>" + (i === 0 ? '<option value="main"' + (a.type === "main" ? " selected" : "") + ">Main</option>" : "") + "</select></div>" +
+    '<button type="button" class="x" data-act="rmart:' + i + ":" + j + '" aria-label="Remove">' + XICON + "</button></div>").join("");
+  return '<div class="sh"><h2>Track ' + (i + 1) + '</h2><span class="req">Required</span></div><div class="group" id="sec-track' + i + '">' +
+    text("Title", "audioFiles." + i + ".title", { ph: "Track title" }) + rows +
+    '<button type="button" class="add" data-act="addart:' + i + '"><span class="plus">' + PLUS + "</span>Add artist</button></div>" +
+    (i === 0 ? '<p class="sf">Track 1 needs at least one artist tagged Main.</p>' : "");
+}
+
+function renderForm() {
+  const lockTypes = D.audioFiles.length === 1;
+  const typeItems = lockTypes ? ["Single"] : ["EP", "Album"];
+  if (!typeItems.includes(D.releaseType)) D.releaseType = typeItems[0];
+  const minDate = new Date(); minDate.setHours(0, 0, 0, 0); minDate.setDate(minDate.getDate() + 4);
+  const lk = forced();
+  const gSubs = GS[D.genre] || [], aSubs = GS[D.alternateGenre] || [];
+  let h = D.audioFiles.map(trackBlock).join("");
+
+  h += '<div class="sh"><h2>Details</h2><span class="req">Required</span></div><div class="group">' +
+    text("Title", "releaseTitle", { ph: "Name of your release" }) +
+    select("Type", "releaseType", typeItems, { dis: lockTypes }) +
+    select("Genre", "genre", GENRES, { blank: "Select" }) +
+    (gSubs.length ? select("Sub genre", "mainGenreSub", gSubs, { blank: "Select" }) : "") +
+    select("Alt. genre", "alternateGenre", GENRES.filter((g) => g !== D.genre), { blank: "None (optional)" }) +
+    (aSubs.length ? select("Alt. sub genre", "alternateGenreSub", aSubs, { blank: "None (optional)" }) : "") +
+    select("Language", "language", LANGS, { blank: "Select" }) +
+    select("Explicit", "explicit", ["No", "Yes"]) +
+    text("Release date", "releaseDate", { date: true, min: ymd(minDate) }) + "</div>" +
+    '<p class="sf">Earliest date is 4 days from today. 7 days or more is recommended.</p>';
+
+  h += '<div class="sh"><h2>Song</h2><span class="req">Required</span></div><div class="group">' +
+    select("Version", "version", VERSIONS) +
+    seg("Vocals", "vocalType", ["Vocals", "Instrumental"]) +
+    seg("Released before?", "previouslyReleased", ["No", "Yes"]) +
+    (D.previouslyReleased === "Yes" ? text("Original date", "previousReleaseDate", { date: true }) : "") + "</div>";
+
+  h += '<div class="sh"><h2>Label &amp; rights</h2></div><div class="group">' +
+    text("Label", "label", { ro: true }) + text("Copyright holder", "copyright", { ph: "Required" }) + "</div>" +
+    '<p class="sf">Enter the owner’s name exactly as it should appear.</p>';
+
+  h += '<div class="sh"><h2>Identifiers</h2><span>Optional</span></div><div class="group">' +
+    text("ISRC", "isrc", { ph: "e.g. USRC17607839", max: 12 }) + text("UPC / EAN", "upc", { ph: "Blank = auto-assign" }) + text("Catalog no.", "catalogNumber", { ro: true }) + "</div>";
+
+  h += ["producer", "writer", "publishing", "musician"].map(creditBlock).join("");
+
+  h += '<div class="sh"><h2>Lyrics</h2><span>Optional</span></div><div class="group"><div class="row ta"><textarea data-k="lyrics" placeholder="Paste your lyrics here">' + esc(D.lyrics || "") + "</textarea></div></div>";
+
+  h += '<div class="sh"><h2>Contact</h2><span class="req">Required</span></div><div class="group">' +
+    text("Email", "email", { type: "email", ph: "you@email.com" }) + select("Country", "country", COUNTRIES) + "</div>";
+
+  h += '<div class="sh"><h2>Your song</h2><span class="req">Required</span></div><div class="group">' +
+    seg("Original work", "isOriginal", YN, { bool: true }) +
+    seg("Cover, karaoke, tribute?", "publicDomainStatus", ["No", "Yes", "Not Sure"]) +
+    seg("Compilation", "isCompilation", ["No", "Yes"], { bool: true }) +
+    seg("You hold a license", "hasLicense", YN, { bool: true }) +
+    seg("US broadcast rights", "hasUsBroadcastRights", YN, { bool: true }) +
+    text("Product version", "productVersion", { ph: "Optional" }) + "</div>";
+
+  h += '<div class="sh"><h2>Platforms &amp; monetization</h2><span class="req">Required</span></div><div class="group">' +
+    seg("SoundExchange", "agreements.soundexchange", YN, { bool: true }) +
+    seg("YouTube Music", "agreements.youtube_music", YN, { bool: true }) +
+    seg("YouTube Content ID", "agreements.youtube_content_id", YN, { bool: true, lock: lk }) +
+    seg("Facebook / Instagram", "agreements.facebook_monetization", YN, { bool: true, lock: lk }) +
+    seg("TikTok exclusive", "agreements.tiktok_monetization", YN, { bool: true, lock: lk }) +
+    seg("Licensing offers", "agreements.licensing", YN, { bool: true }) +
+    seg("444 YouTube channel", "agreements.avvo_youtube_channel", YN, { bool: true }) + "</div>" +
+    (lk ? '<p class="sf">Content ID, Facebook and TikTok are set to No for covers, compilations and songs you don’t fully own.</p>' : "");
+
+  h += '<div class="sh"><h2>Ownership</h2></div><div class="group"><div class="agree"><div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+    "<p>You confirmed you own this song or hold the rights to distribute it.</p></div></div>";
+
+  $("form").innerHTML = h;
+}
+
+/* ── editing ── */
+const form = $("form");
+function clearBad() { document.querySelectorAll(".bad").forEach((x) => x.classList.remove("bad")); }
+
+form.addEventListener("input", (e) => {
+  const el = e.target, k = el.dataset.k;
+  if (!k || el.tagName === "SELECT") return;
+  let v = el.value;
+  if (el.dataset.date) v = v ? ((!O[k] || /T/.test(String(O[k]))) ? new Date(v).toISOString() : v) : "";
+  setP(D, k, v); clearBad();
+});
+form.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.tagName !== "SELECT" || !el.dataset.k) return;
+  setP(D, el.dataset.k, el.value);
+  fixGenres(); applyRules(); clearBad(); renderForm();
+});
+form.addEventListener("click", (e) => {
+  const p = e.target.closest(".pill");
+  if (p) {
+    const g = p.parentNode;
+    if (g.classList.contains("locked")) return;
+    const k = g.dataset.seg;
+    setP(D, k, g.dataset.bool ? p.dataset.v === "Yes" : p.dataset.v);
+    if (k === "previouslyReleased" && p.dataset.v === "No") D.previousReleaseDate = "";
+    applyRules(); clearBad(); renderForm();
+    return;
+  }
+  const a = e.target.closest("[data-act]");
+  if (!a) return;
+  const [act, x, y] = a.dataset.act.split(":");
+  if (act === "addart") D.audioFiles[+x].artists.push({ name: "", type: "featured", spotifyUrl: "", appleUrl: "" });
+  else if (act === "rmart") D.audioFiles[+x].artists.splice(+y, 1);
+  else if (act === "addcr") D.credits[x].push({ name: "", role: "", ipi: "" });
+  else if (act === "rmcr") D.credits[x].splice(+y, 1);
+  clearBad(); renderForm();
+});
+
+/* ── validation (same rules as the Release Info page) ── */
+function validate() {
+  D.audioFiles.forEach((t, i) => { if (i > 0) t.artists.forEach((a) => { if (a.type === "main") a.type = "featured"; }); });
+  for (let i = 0; i < D.audioFiles.length; i++) {
+    const t = D.audioFiles[i];
+    if (!(t.title || "").trim()) return { msg: "Track " + (i + 1) + " needs a title.", sel: '[data-row="audioFiles.' + i + '.title"]' };
+    if (!t.artists.length) return { msg: "Track " + (i + 1) + " needs at least one artist.", sel: "#sec-track" + i };
+    for (let j = 0; j < t.artists.length; j++) {
+      const n = (t.artists[j].name || "").trim();
+      if (!n) return { msg: "Enter a name for every artist, or remove the empty one.", sel: '[data-row="audioFiles.' + i + ".artists." + j + '"]' };
+      const bad = badChars(n);
+      if (bad.length) return { msg: nameMsg(n, bad), sel: '[data-row="audioFiles.' + i + ".artists." + j + '"]' };
+    }
+    if (i === 0 && !t.artists.some((a) => a.type === "main")) return { msg: "Track 1 must have one artist tagged Main.", sel: "#sec-track0" };
+  }
+  if (!(D.releaseTitle || "").trim()) return { msg: "Please enter a release title.", sel: '[data-row="releaseTitle"]' };
+  if (!D.genre) return { msg: "Please select a genre.", sel: '[data-row="genre"]' };
+  if ((GS[D.genre] || []).length && !D.mainGenreSub) return { msg: "Please select a sub genre.", sel: '[data-row="mainGenreSub"]' };
+  if (!D.language) return { msg: "Please select a language.", sel: '[data-row="language"]' };
+  const rd = String(D.releaseDate || "").slice(0, 10);
+  if (!rd) return { msg: "Please choose a release date.", sel: '[data-row="releaseDate"]' };
+  const min = new Date(); min.setHours(0, 0, 0, 0); min.setDate(min.getDate() + 4);
+  if (new Date(rd + "T00:00:00") < min) return { msg: "The earliest release date is 4 days from today.", sel: '[data-row="releaseDate"]' };
+  if (D.previouslyReleased === "Yes" && !D.previousReleaseDate) return { msg: "Please choose the original release date.", sel: '[data-row="previousReleaseDate"]' };
+  if (!(D.copyright || "").trim()) return { msg: "Please enter the copyright holder.", sel: '[data-row="copyright"]' };
+  const named = (t) => D.credits[t].filter((c) => (c.name || "").trim());
+  if (!named("producer").length) return { msg: "Please add at least one producer.", sel: "#sec-producer" };
+  const w = named("writer");
+  if (!w.length) return { msg: "Please add at least one songwriter.", sel: "#sec-writer" };
+  const isLy = (c) => /lyric|author|word/.test((c.role || "").toLowerCase());
+  const isCo = (c) => /compos|music|melod/.test((c.role || "").toLowerCase());
+  if (!w.some((c) => isLy(c) || !isCo(c))) return { msg: "Add at least one lyricist or songwriter.", sel: "#sec-writer" };
+  if (!w.some((c) => isCo(c) || !isLy(c))) return { msg: "Add at least one composer or songwriter.", sel: "#sec-writer" };
+  if (!named("publishing").length) return { msg: "Please add at least one publisher.", sel: "#sec-publishing" };
+  const em = (D.email || "").trim();
+  if (!em) return { msg: "Please enter your email address.", sel: '[data-row="email"]' };
+  if (!/^\S+@\S+\.\S+$/.test(em)) return { msg: "Please enter a valid email address.", sel: '[data-row="email"]' };
+  return null;
+}
+
+const status = $("statusMsg");
+const say = (msg, cls) => { status.textContent = msg; status.className = cls || ""; };
+
+$("proceedBtn").addEventListener("click", () => {
+  if (sending) return;
+  clearBad();
+  const err = validate();
+  if (err) {
+    say(err.msg, "error");
+    renderForm();
+    const el = document.querySelector(err.sel);
+    if (el) { el.classList.add("bad"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    return;
+  }
+  say("");
+  $("ov").classList.add("show");
+});
+
+$("keepBtn").addEventListener("click", () => $("ov").classList.remove("show"));
+$("ov").addEventListener("mousedown", (e) => { if (e.target === $("ov")) $("ov").classList.remove("show"); });
+
+/* ── saving (nothing changes until the artist confirms) ── */
+const FIELDS = ["releaseTitle","releaseType","genre","mainGenreSub","alternateGenre","alternateGenreSub","language","releaseDate","explicit","email","country","copyright","isrc","upc","lyrics","version","previouslyReleased","previousReleaseDate","vocalType","isOriginal","publicDomainStatus","isCompilation","hasLicense","hasUsBroadcastRights","productVersion","agreements","credits","audioFiles"];
+
+function finalize() {
+  ["releaseTitle","copyright","isrc","upc","lyrics","email","productVersion"].forEach((k) => { if (typeof D[k] === "string") D[k] = D[k].trim(); });
+  D.audioFiles.forEach((t) => { t.title = (t.title || "").trim(); t.artists.forEach((a) => { a.name = (a.name || "").trim(); }); t.artists = t.artists.filter((a) => a.name); });
+  ["producer","writer","publishing","musician"].forEach((k) => { D.credits[k] = D.credits[k].filter((c) => (c.name || "").trim()); });
+}
+function changes() {
+  const out = {};
+  FIELDS.forEach((k) => { if (JSON.stringify(D[k]) !== JSON.stringify(O[k])) out[k] = D[k]; });
+  if (out.audioFiles) {
+    out.artistName = mainNames().join(", ");
+    out.featuredArtists = D.audioFiles.map((t) => ({ track: t.title || "", artists: t.artists.map((a) => ({ name: a.name, type: a.type || "featured", spotifyUrl: a.spotifyUrl || "", appleUrl: a.appleUrl || "" })) }));
+  }
+  return out;
+}
+
+$("sendBtn").addEventListener("click", async () => {
+  if (sending || !ref) return;
+  sending = true;
+  $("ov").classList.remove("show");
+  const btn = $("proceedBtn");
+  btn.disabled = true; btn.innerHTML = SPIN + " Saving…"; say("");
+  finalize();
+  const ch = changes();
+  try {
+    await updateDoc(ref, Object.assign({}, ch, { finalizedAt: Date.now(), reviewEdited: Object.keys(ch).length > 0 }));
+  } catch (e) {
+    console.error("Review save failed:", e);
+    say("Couldn’t save your release. Check your connection and try again.", "error");
+    sending = false; btn.disabled = false; btn.textContent = "Proceed";
+    return;
+  }
+  try { indexedDB.deleteDatabase("444preview"); } catch (e) {}
+  btn.innerHTML = CHECK + " Done"; say("Your release is final. Taking you on…", "success");
+  setTimeout(() => { location.href = "after-submission.html"; }, 450);
+});
+
+async function load(u) {
+  const want = new URLSearchParams(location.search).get("id");
+  const snap = await getDocs(query(collection(db, "submissions"), where("userId", "==", u.uid)));
+  let best = null;
+  snap.forEach((d) => {
+    if (want) { if (d.id === want) best = d; }
+    else if (!best || (d.data().createdAt || 0) > (best.data().createdAt || 0)) best = d;
+  });
+  if (!best) return empty("Nothing to review", "We couldn’t find a release waiting for review.", "Go to dashboard", "index.html");
+  const raw = best.data();
+  if (raw.finalizedAt) return empty("Already final", "This release was already finalized and can’t be changed.", "Continue", "after-submission.html");
+  if (!["pending", "review"].includes(String(raw.status || "").toLowerCase())) return empty("Nothing to review", "This release is already past the review stage.", "Go to dashboard", "index.html");
+
+  ref = best.ref;
+  D = JSON.parse(JSON.stringify(raw));
+  D.credits = D.credits || {};
+  ["producer", "writer", "publishing", "musician"].forEach((k) => { D.credits[k] = D.credits[k] || []; });
+  D.agreements = D.agreements || {};
+  D.audioFiles = Array.isArray(D.audioFiles) ? D.audioFiles : [];
+  D.audioFiles.forEach((t) => { t.artists = Array.isArray(t.artists) ? t.artists : []; });
+  O = JSON.parse(JSON.stringify(D));
+  fixGenres(); applyRules();
+  renderMedia(); renderForm();
+}
+
+onAuthStateChanged(auth, (u) => {
+  if (!u) { location.href = "login.html"; return; }
+  user = u;
+  load(u).catch((e) => {
+    console.error("Load failed:", e);
+    empty("Couldn’t load your release", "Check your connection and try again.", "Try again", "review.html");
+  });
+});
+</script>
+</body>
+</html>
