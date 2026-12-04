@@ -571,9 +571,18 @@ function isReleaseInFuture(item) {
 // The moment real store links exist (and the date has come) it is LIVE.
 function decideMode(item) {
   const hasLinks = Object.keys(getLiveStores()).length > 0;
-  if (!hasLinks) return 'presave';
-  if (PRESAVE_UNTIL_RELEASE_DATE && isReleaseInFuture(item)) return 'presave';
-  return 'live';
+  const rd = getReleaseDate(item);
+  let mode = 'live';
+  if (!hasLinks) mode = 'presave';
+  else if (PRESAVE_UNTIL_RELEASE_DATE && isReleaseInFuture(item)) mode = 'presave';
+
+  // Testing only: add ?mode=presave or ?mode=live to the page address.
+  const forced = new URLSearchParams(window.location.search).get('mode');
+  if (forced === 'presave' || forced === 'live') mode = forced;
+
+  console.info('[smartlink] mode:', mode, '| live links:', Object.keys(getLiveStores()).length,
+    '| release date found:', rd ? rd.toDateString() : 'none');
+  return mode;
 }
 
 /* ═════════════ LIVE mode (unchanged behaviour) ═════════════ */
