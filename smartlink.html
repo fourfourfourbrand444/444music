@@ -216,6 +216,8 @@
     transition: transform 0.15s ease, background-color 0.15s ease;
   }
   .ps-btn:active { transform: scale(0.96); }
+  .ps-btn.done { background: #e4f5ea; color: #17803f; gap: 6px; }
+  .ps-btn.done svg { width: 16px; height: 16px; flex-shrink: 0; }
   .ps-btn:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 
   .ps-note { margin-top: 16px; font-size: 0.82rem; color: rgba(0,0,0,0.55); line-height: 1.5; }
@@ -303,7 +305,7 @@
 <script type="module">
 import { initializeApp }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, query, where, getDocs, limit, updateDoc, addDoc, serverTimestamp }
+import { getFirestore, collection, query, where, getDocs, limit, updateDoc }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -325,8 +327,6 @@ const auth = getAuth(app);
 //         pre-save page even if some store links already exist.
 // false = pre-save shows only while there are NO live store links.
 const PRESAVE_UNTIL_RELEASE_DATE = true;
-// Firestore collection that receives the "Want the latest updates?" emails.
-const SUBSCRIBERS_COLLECTION = 'smartLinkSubscribers';
 
 const STORE_LABELS = {
   spotify:      'Spotify',
@@ -345,9 +345,10 @@ const STORE_LABELS = {
 // never free text. The first one that has a link becomes the big button.
 const STORE_ORDER = ['spotify','appleMusic','youtubeMusic','audiomack','boomplay','deezer','amazonMusic','tidal','youtube','itunes','soundcloud'];
 
-// Order of the rows on the PRE-SAVE page (same as the reference page,
-// then Boomplay and Audiomack). Delete a name here to hide that store.
-const PRESAVE_ORDER = ['appleMusic','amazonMusic','spotify','youtubeMusic','deezer','tidal','boomplay','audiomack'];
+// Rows on the PRE-SAVE page (same as the reference page). Audiomack and
+// Boomplay have no pre-save, so they are not here — they still appear in
+// LIVE mode, after these, once they have a real link.
+const PRESAVE_ORDER = ['appleMusic','amazonMusic','spotify','youtubeMusic','deezer','tidal'];
 
 // Official brand marks (Simple Icons paths) on each brand's own color.
 const STORE_ICONS = {
@@ -371,7 +372,7 @@ const DEFAULT_ICON = { bg: 'rgba(0,0,0,0.55)', svg: '<svg viewBox="0 0 24 24" fi
 //  bare   = brand glyph drawn directly in the brand color (no background)
 //  img    = the PNG logo (Amazon Music / Boomplay), re-scaled for the 38px box
 const PS_LOGO = {
-  appleMusic:   { mode: 'sq',     bg: '#FA243C',            word: 'apple',    name: 'Apple Music',   pre: 'Pre-add on', btn: 'Pre-add' },
+  appleMusic:   { mode: 'sq',     bg: '#FA243C',            word: 'apple',    name: 'Apple Music',   pre: 'Pre-add on', btn: 'Pre-add', done: 'Pre-added' },
   amazonMusic:  { mode: 'img',    word: 'amazon',    name: 'Amazon Music',
                   img: '<img src="https://cdn.phototourl.com/member/2026-09-30-f6a2df04-2a3f-46b2-9ed3-dcb35154b7eb.png" alt="" decoding="async" referrerpolicy="no-referrer" style="width:146.1px;height:145.7px;left:-56.4px;top:-56.9px">' },
   spotify:      { mode: 'bare',   fill: '#1ED760',           word: 'spotify',  name: 'Spotify' },
@@ -634,21 +635,65 @@ function setBackdrop(url) {
 
 /* ═════════════ the page (pre-save + live share one white layout) ═════════════ */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DISPOSABLE = new Set(['mailinator.com','guerrillamail.com','10minutemail.com','tempmail.com','temp-mail.org','yopmail.com','trashmail.com','getnada.com','sharklasers.com','dispostable.com','maildrop.cc','throwawaymail.com','fakeinbox.com','mailnesia.com','moakt.com','tempmail.net','emailondeck.com','mohmal.com','tempr.email','discard.email']);
+const DOMAIN_TYPOS = {
+  'gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmail.co':'gmail.com','gmal.com':'gmail.com',
+  'gnail.com':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','yahooo.com':'yahoo.com','yaho.com':'yahoo.com',
+  'yahoo.con':'yahoo.com','hotmial.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.con':'hotmail.com',
+  'outlok.com':'outlook.com','outlook.con':'outlook.com','iclod.com':'icloud.com','icloud.con':'icloud.com'
+};
 
-function subKey()  { return '444sub:' + (getSlugFromUrl() || 'x'); }
-function isSubscribed() {
-  try { return localStorage.getItem(subKey()) === '1'; } catch { return false; }
+// Step 1: the address must be shaped like a real email. Returns an error text, or '' if fine.
+function checkEmailFormat(email) {
+  const bad = 'Please enter a valid email address.';
+  if (email.length > 254) return 'That email address is too long.';
+  const m = email.match(/^([a-z0-9._%+-]{1,64})@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24})$/);
+  if (!m) return bad;
+  const local = m[1], domain = m[2];
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return bad;
+  if (domain.split('.').some(p => !p || p.startsWith('-') || p.endsWith('-'))) return bad;
+  if (DISPOSABLE.has(domain)) return 'Please use your real email address, not a temporary one.';
+  if (DOMAIN_TYPOS[domain]) return `Did you mean ${local}@${DOMAIN_TYPOS[domain]}?`;
+  return '';
 }
-function markSubscribed() {
-  try { localStorage.setItem(subKey(), '1'); } catch {}
+
+// Step 2: the email's domain must exist and be able to receive mail
+// (public DNS lookup). If the lookup itself is unavailable we do not block.
+async function domainCanReceiveMail(domain) {
+  const ask = async (type) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    try {
+      const r = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`,
+        { signal: ctl.signal, headers: { accept: 'application/dns-json' } });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch { return null; }
+    finally { clearTimeout(t); }
+  };
+  const mx = await ask('MX');
+  if (!mx) return true;
+  if (mx.Status === 3) return false;                       // domain does not exist
+  if (mx.Answer && mx.Answer.some(a => a.type === 15)) return true;
+  const a = await ask('A');
+  if (!a) return true;
+  return !!(a.Answer && a.Answer.some(x => x.type === 1));
 }
-function wasDismissedThisVisit() {
-  try { return sessionStorage.getItem(subKey() + ':x') === '1'; } catch { return false; }
+
+// The email itself is NEVER stored (not in the database, not on the phone).
+// Only which stores this fan already pre-saved for this release is remembered
+// on their own device, so the button can say Presaved.
+function psKey() { return '444ps:' + (getSlugFromUrl() || 'x'); }
+function presavedMap() {
+  try { return JSON.parse(localStorage.getItem(psKey()) || '{}') || {}; } catch { return {}; }
 }
-function markDismissed() {
-  try { sessionStorage.setItem(subKey() + ':x', '1'); } catch {}
+function isPresaved(key) { return !!presavedMap()[key]; }
+function markPresaved(key) {
+  try { const m = presavedMap(); m[key] = 1; localStorage.setItem(psKey(), JSON.stringify(m)); } catch {}
 }
+
+let pendingKey = null;   // store the fan tapped, waiting for their email
+let pendingUrl = '';     // where to send them once the email is accepted
 
 // Where a Pre-save / Pre-add button sends the fan:
 //  1. a pre-save link you saved on the release (smartLink.presaveLinks.<store>)
@@ -714,11 +759,13 @@ function buildPresaveRow(key, item, live, mode) {
   const isLive = mode === 'live';
   const url = isLive ? live[key] : presaveUrl(key, item, live);
   if (!url) return '';
-  const label = isLive ? 'Play' : (cfg.btn || 'Pre-save');
+  const done = !isLive && isPresaved(key);
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,12.5 10,17.5 19,7.5"/></svg>';
+  const label = isLive ? 'Play' : (done ? (cfg.done || 'Presaved') : (cfg.btn || 'Pre-save'));
   return `
     <div class="ps-row">
       <div class="ps-logo">${psIcon(key)}${psWord(key, mode)}</div>
-      <a class="ps-btn" href="${escHtml(url)}" target="_blank" rel="noopener" data-key="${escHtml(key)}">${escHtml(label)}</a>
+      <a class="ps-btn${done ? ' done' : ''}" href="${escHtml(url)}" target="_blank" rel="noopener" data-key="${escHtml(key)}"${done ? ' data-presaved="1"' : ''}>${done ? check : ''}${escHtml(label)}</a>
     </div>`;
 }
 
@@ -759,14 +806,14 @@ function renderPage(item, mode) {
         <button type="button" class="sub-close" id="subClose" aria-label="Close">&times;</button>
         <div id="subFormView">
           <div class="sub-avatar" style="${avatarStyle}"></div>
-          <div class="sub-h" id="subHeading">Want the latest updates?</div>
+          <div class="sub-h" id="subHeading">Enter your email to pre-save</div>
           <div class="sub-field">
             ${envelope}
             <input type="email" id="subEmail" class="sub-input" placeholder="Email address" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
           </div>
           <div class="sub-error" id="subError"></div>
-          <div class="sub-consent">I acknowledge that by clicking “Subscribe”, I am providing my email address to 444Music, who may contact me with personalized communications.</div>
-          <button type="button" class="sub-go" id="subGo">Subscribe</button>
+          <div class="sub-consent">We only check that your email is real so you can continue to the store. It is not saved.</div>
+          <button type="button" class="sub-go" id="subGo">Continue</button>
         </div>
       </div>
     </div>` : '';
@@ -796,83 +843,90 @@ function renderPage(item, mode) {
   setBackdrop(artworkUrl);
 
   if (isPre) {
-    // Pre-save / Pre-add: the link opens the store in a new tab (normal
-    // link behaviour), and the email popup appears on this page.
+    // Tapping Pre-save / Pre-add does NOT open the store. It opens the email
+    // box; the store opens only after a real email is submitted. A store the
+    // fan already pre-saved ("Presaved") just opens its link.
     $('psList').addEventListener('click', (e) => {
       const btn = e.target.closest('.ps-btn');
-      if (!btn) return;
-      if (!isSubscribed()) setTimeout(openSubModal, 450);
+      if (!btn || btn.dataset.presaved) return;
+      e.preventDefault();
+      openSubModal(btn.dataset.key, btn.getAttribute('href'));
     });
 
-    $('subClose').addEventListener('click', () => closeSubModal(true));
-    $('subOverlay').addEventListener('click', (e) => { if (e.target === $('subOverlay')) closeSubModal(true); });
+    $('subClose').addEventListener('click', closeSubModal);
+    $('subOverlay').addEventListener('click', (e) => { if (e.target === $('subOverlay')) closeSubModal(); });
     $('subGo').addEventListener('click', onSubscribe);
     $('subEmail').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onSubscribe(); } });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSubModal(true); });
-
-    // Also offer the popup shortly after the page opens (once per visit).
-    if (!isSubscribed() && !wasDismissedThisVisit()) setTimeout(openSubModal, 1400);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSubModal(); });
   } else {
     renderAddStoreSection();   // stays empty unless the visitor is the owner
   }
 }
 
-function openSubModal() {
+function openSubModal(key, url) {
   const m = $('subOverlay');
-  if (!m || isSubscribed()) return;
+  if (!m) return;
+  pendingKey = key;
+  pendingUrl = url;
+  const input = $('subEmail');
+  input.value = '';
+  $('subError').style.display = 'none';
+  const btn = $('subGo');
+  btn.disabled = false;
+  btn.textContent = 'Continue';
   m.classList.add('open');
   m.setAttribute('aria-hidden', 'false');
 }
 
-function closeSubModal(dismissed) {
+function closeSubModal() {
   const m = $('subOverlay');
   if (!m) return;
   m.classList.remove('open');
   m.setAttribute('aria-hidden', 'true');
-  if (dismissed) markDismissed();
+  pendingKey = null;
+  pendingUrl = '';
 }
 
 async function onSubscribe() {
+  if (!pendingKey || !pendingUrl) return;
   const input = $('subEmail');
   const errEl = $('subError');
   const btn   = $('subGo');
   const email = input.value.trim().toLowerCase();
+  const key   = pendingKey;
+  const url   = pendingUrl;
 
-  if (!EMAIL_RE.test(email)) {
-    errEl.textContent = 'Please enter a valid email address.';
-    errEl.style.display = 'block';
-    return;
-  }
-  errEl.style.display = 'none';
-  btn.disabled = true;
-  btn.textContent = 'Subscribing…';
-
-  const { title, artist } = releaseMeta(currentItem);
-  try {
-    await addDoc(collection(db, SUBSCRIBERS_COLLECTION), {
-      email,
-      slug:      getSlugFromUrl() || '',
-      releaseId: currentDocRef ? currentDocRef.id : '',
-      title,
-      artist,
-      source:    'presave',
-      createdAt: serverTimestamp()
-    });
-    markSubscribed();
-    $('subFormView').innerHTML = `
-      <div class="sub-done">
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,12.5 10,17.5 19,7.5"/></svg></div>
-        <div class="sub-h" style="margin-bottom:0">You’re on the list</div>
-        <p>We’ll email you the moment “${escHtml(title)}” is live.</p>
-      </div>`;
-    setTimeout(() => closeSubModal(false), 2200);
-  } catch (e) {
-    console.error(e);
-    errEl.textContent = 'Couldn’t subscribe — please try again.';
+  const showErr = (msg) => {
+    errEl.textContent = msg;
     errEl.style.display = 'block';
     btn.disabled = false;
-    btn.textContent = 'Subscribe';
+    btn.textContent = 'Continue';
+  };
+
+  const fmt = checkEmailFormat(email);
+  if (fmt) { showErr(fmt); return; }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+
+  // Open the new tab right now, while the tap still counts (phones block
+  // tabs opened later); it is pointed at the store once the email is accepted.
+  let tab = null;
+  try { tab = window.open('', '_blank'); if (tab) tab.opener = null; } catch {}
+  const abort = (msg) => { try { if (tab) tab.close(); } catch {} showErr(msg); };
+
+  const domain = email.split('@')[1];
+  if (!(await domainCanReceiveMail(domain))) {
+    abort('That email domain doesn’t exist. Please check it and try again.');
+    return;
   }
+
+  markPresaved(key);
+  closeSubModal();
+  renderPsList();                       // that button now says Presaved
+
+  if (tab && !tab.closed) tab.location.href = url;
+  else window.location.href = url;      // tab was blocked: go in this tab instead
 }
 
 /* ═════════════ entry ═════════════ */
