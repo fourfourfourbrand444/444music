@@ -536,12 +536,38 @@ function releaseMeta(item) {
 
 /* ═════════════ release date + mode ═════════════ */
 
+// Looks for the release date under the usual names first, then in ANY
+// field (also one level deep) whose name looks like a release date.
+function findDateValue(item) {
+  const sl = item.smartLink || {};
+  const direct = item.releaseDate ?? sl.releaseDate ?? item.release_date ?? item.scheduledDate
+              ?? (item.releaseInfo && item.releaseInfo.releaseDate);
+  if (direct !== undefined && direct !== null && direct !== '') return direct;
+
+  const NAME = /(releas\w*[_\s-]?date|date[_\s-]?(of[_\s-]?)?releas\w*|scheduled\w*|go[_\s-]?live\w*|publish\w*[_\s-]?date)/i;
+  const scan = (obj) => {
+    if (!obj || typeof obj !== 'object') return undefined;
+    for (const k of Object.keys(obj)) {
+      if (NAME.test(k) && obj[k] !== null && obj[k] !== undefined && obj[k] !== '') return obj[k];
+    }
+    return undefined;
+  };
+  let v = scan(item);
+  if (v !== undefined) return v;
+  for (const k of Object.keys(item)) {
+    const child = item[k];
+    if (child && typeof child === 'object' && !Array.isArray(child) && typeof child.toDate !== 'function') {
+      v = scan(child);
+      if (v !== undefined) return v;
+    }
+  }
+  return null;
+}
+
 // Reads the release date from the submission (Firestore Timestamp,
 // "YYYY-MM-DD" text, or a number) and returns local midnight of that day.
 function getReleaseDate(item) {
-  const sl = item.smartLink || {};
-  const raw = item.releaseDate ?? sl.releaseDate ?? item.release_date ?? item.scheduledDate
-           ?? (item.releaseInfo && item.releaseInfo.releaseDate) ?? null;
+  const raw = findDateValue(item);
   if (raw === null || raw === undefined || raw === '') return null;
   let d = null;
   if (typeof raw === 'object' && typeof raw.toDate === 'function') {
@@ -551,8 +577,12 @@ function getReleaseDate(item) {
   } else if (typeof raw === 'number') {
     d = new Date(raw < 1e12 ? raw * 1000 : raw);
   } else if (typeof raw === 'string') {
-    const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-    d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(raw);
+    const s = raw.trim();
+    const m  = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const m2 = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);   // DD/MM/YYYY
+    if (m)       d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    else if (m2) d = new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1]));
+    else         d = new Date(s);
   }
   if (!d || isNaN(d.getTime())) return null;
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
