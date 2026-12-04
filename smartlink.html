@@ -6,15 +6,20 @@
 <title>444Music — Smart Link</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* ═══════════════════════════════════════════════════════
-     444MUSIC — SMART LINK · big-cover hero layout
-     Animations use only transform + opacity, so they stay smooth on
-     phones. Nothing animates while scrolling, and all motion is turned
+     444MUSIC — SMART LINK
+     Two modes, picked automatically on every page load:
+       • PRE-SAVE  — release has no live store links yet (or its release
+         date is still in the future): white store list with Pre-save /
+         Pre-add buttons + "Want the latest updates?" email popup.
+       • LIVE      — real store links exist: the big-cover hero layout
+         with the yellow primary button (unchanged).
+     Animations use only transform + opacity, and all motion is turned
      off for visitors who ask their device for reduced motion.
-     Fans see only the store buttons. The "Add a store link" control is
-     shown only to the signed-in owner of the release.
+     The "Add a store link" control is shown only to the signed-in
+     owner of the release (live mode).
   ═══════════════════════════════════════════════════════ */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -42,7 +47,7 @@
   }
   a, button { touch-action: manipulation; }
 
-  /* Static blurred backdrop (only visible beside the column on wide screens) */
+  /* Static blurred backdrop (only visible beside the column on wide screens in live mode) */
   .bg-blur {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
     z-index: 0; pointer-events: none;
@@ -71,7 +76,7 @@
     overflow: hidden;
   }
 
-  /* ── Hero: big cover that fades into the page ── */
+  /* ── Hero: big cover that fades into the page (LIVE mode) ── */
   .hero {
     position: relative; width: 100%; aspect-ratio: 1 / 1;
     background: #1c1c1e; overflow: hidden;
@@ -109,7 +114,7 @@
 
   .body { padding: 20px 20px 0; }
 
-  /* ── Store buttons: first one is the big yellow primary ── */
+  /* ── Store buttons: first one is the big yellow primary (LIVE mode) ── */
   .stores-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .store-btn {
     position: relative; overflow: hidden;
@@ -151,18 +156,7 @@
   .store-icon img { position: absolute; max-width: none; display: block; }
   .store-icon.img-icon { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
 
-  /* ── Not-delivered-yet state ── */
-  .pending-box {
-    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-    padding: 24px 18px;
-    background: #1c1c1e; border: 1px solid #3a3a3c; border-radius: 18px;
-    animation: rise 0.7s var(--ease) 0.4s both;
-  }
-  .pending-box svg { width: 26px; height: 26px; color: var(--text-sec); }
-  .pending-title { font-family: var(--ff-display); font-weight: 700; font-size: 1rem; }
-  .pending-text  { color: var(--text-sec); font-size: 0.88rem; line-height: 1.5; }
-
-  /* ── Add-a-store (owner only) ── */
+  /* ── Add-a-store (owner only, LIVE mode) ── */
   #addStoreSection { margin-top: 12px; }
   .add-store-btn {
     display: flex; align-items: center; justify-content: center;
@@ -216,6 +210,148 @@
     border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;
   }
 
+  /* ═══════════════════════════════════════════════════════
+     PRE-SAVE MODE  (body.presave)
+  ═══════════════════════════════════════════════════════ */
+  body.presave { background: #d9d9df; color: #111; }
+  body.presave .bg-blur { filter: blur(44px) saturate(1.15) brightness(1.02); }
+  body.presave .bg-scrim { background: rgba(255,255,255,0.5); }
+  body.presave .card { background: transparent; overflow: visible; }
+  body.presave .state { color: rgba(0,0,0,0.6); }
+  body.presave .loader { border-color: rgba(0,0,0,0.15); border-top-color: #111; }
+  body.presave .footer-mark { color: rgba(0,0,0,0.5); padding-top: 22px; }
+  body.presave .footer-mark a { color: rgba(0,0,0,0.7); }
+
+  .ps-wrap {
+    padding: calc(34px + env(safe-area-inset-top, 0px)) 18px 0;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .ps-cover {
+    position: relative; width: 190px; height: 190px; border-radius: 10px;
+    overflow: hidden; background: #c9c9d0;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    animation: rise 0.7s var(--ease) both;
+  }
+  .ps-cover img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; display: block; opacity: 0;
+  }
+  .ps-cover img.loaded { opacity: 1; animation: fadeIn 0.6s ease both; }
+  .ps-cover.placeholder { display: flex; align-items: center; justify-content: center; }
+  .ps-initial { font-family: var(--ff-display); font-weight: 800; font-size: 4.2rem; color: rgba(0,0,0,0.22); }
+
+  .ps-title {
+    margin-top: 18px; font-family: var(--ff-body); font-weight: 800; font-size: 1.35rem;
+    line-height: 1.2; color: #111; overflow-wrap: anywhere;
+    animation: rise 0.7s var(--ease) 0.1s both;
+  }
+  .ps-artist {
+    margin-top: 4px; font-size: 0.98rem; font-weight: 500; color: rgba(0,0,0,0.62);
+    overflow-wrap: anywhere; animation: rise 0.7s var(--ease) 0.15s both;
+  }
+  .ps-sub {
+    margin-top: 6px; font-size: 0.95rem; color: rgba(0,0,0,0.5);
+    animation: rise 0.7s var(--ease) 0.2s both;
+  }
+
+  .ps-list {
+    width: 100%; margin-top: 22px; background: #fff; border-radius: 12px;
+    padding: 2px 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+    animation: rise 0.75s var(--ease) 0.28s both;
+  }
+  .ps-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid #ececf0; min-height: 76px;
+  }
+  .ps-row:last-child { border-bottom: none; }
+  .ps-logo { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
+  .ps-ico {
+    width: 38px; height: 38px; flex-shrink: 0; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ps-ico.sq { border-radius: 9px; }
+  .ps-ico.circle { border-radius: 50%; }
+  .ps-ico svg { width: 100%; height: 100%; display: block; }
+  .ps-ico.sq svg { width: 24px; height: 24px; }
+  .ps-ico.circle svg { width: 20px; height: 20px; }
+  .ps-ico.img { background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+  .ps-ico.img img { position: absolute; max-width: none; display: block; }
+
+  .ps-word { color: #111; white-space: nowrap; line-height: 1; }
+  .ps-word.apple { display: flex; flex-direction: column; gap: 3px; }
+  .ps-word.apple small { font-size: 0.72rem; font-weight: 500; color: rgba(0,0,0,0.6); }
+  .ps-word.apple b { font-family: -apple-system, 'Inter', sans-serif; font-weight: 600; font-size: 1.3rem; letter-spacing: -0.4px; }
+  .ps-word.amazon  { font-family: var(--ff-display); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.4px; }
+  .ps-word.spotify { font-family: var(--ff-display); font-weight: 700; font-size: 1.4rem; letter-spacing: -0.6px; color: #1ed760; }
+  .ps-word.ytm     { font-family: var(--ff-body); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.7px; }
+  .ps-word.deezer  { font-family: var(--ff-display); font-weight: 800; font-size: 1.08rem; letter-spacing: 2px; }
+  .ps-word.tidal   { font-family: var(--ff-display); font-weight: 600; font-size: 1.12rem; letter-spacing: 0.42em; }
+  .ps-word.boomplay{ font-family: var(--ff-display); font-weight: 800; font-size: 1.1rem; letter-spacing: -0.3px; }
+  .ps-word.audiomack{ font-family: var(--ff-display); font-weight: 700; font-size: 1.18rem; letter-spacing: -0.5px; }
+
+  .ps-btn {
+    flex-shrink: 0; min-width: 90px; height: 44px; padding: 0 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #e8ebf5; color: #111; border-radius: 8px; text-decoration: none;
+    font-family: var(--ff-body); font-weight: 700; font-size: 0.9rem;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+  .ps-btn:active { transform: scale(0.96); }
+  .ps-btn:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+  .ps-note { margin-top: 16px; font-size: 0.82rem; color: rgba(0,0,0,0.55); line-height: 1.5; }
+
+  /* ── Email popup ── */
+  .sub-overlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(0,0,0,0.6);
+  }
+  .sub-overlay.open { display: flex; animation: fadeIn 0.25s ease both; }
+  .sub-dialog {
+    position: relative; width: 100%; max-width: 380px; background: #fff; color: #111;
+    border-radius: 12px; padding: 26px 22px 22px; text-align: center;
+    animation: rise 0.35s var(--ease) both;
+  }
+  .sub-close {
+    position: absolute; top: 10px; right: 12px; width: 34px; height: 34px;
+    border: none; background: transparent; color: #b7b7be; font-size: 1.6rem; line-height: 1;
+    cursor: pointer; border-radius: 50%;
+  }
+  .sub-close:focus-visible { outline: 2px solid #111; }
+  .sub-avatar {
+    width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 14px;
+    background: #d9d9df center / cover no-repeat;
+  }
+  .sub-h { font-weight: 800; font-size: 1.3rem; line-height: 1.25; margin-bottom: 18px; }
+  .sub-field { position: relative; }
+  .sub-field svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px; color: #a9a9b2; pointer-events: none;
+  }
+  .sub-input {
+    width: 100%; height: 46px; padding: 0 12px 0 42px; border-radius: 8px;
+    border: 1px solid #d0d0d6; background: #fff; color: #111; outline: none;
+    font-family: var(--ff-body); font-size: 16px;
+  }
+  .sub-input:focus { border-color: #0a78d6; }
+  .sub-error { color: #d93025; font-size: 0.8rem; margin-top: 8px; text-align: left; display: none; }
+  .sub-consent { margin-top: 14px; color: #a2a2ab; font-size: 0.78rem; line-height: 1.55; }
+  .sub-go {
+    width: 100%; height: 48px; margin-top: 18px; border: none; border-radius: 6px;
+    background: #0a78d6; color: #fff; font-family: var(--ff-body); font-weight: 600; font-size: 1rem;
+    cursor: pointer; transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .sub-go:active { transform: scale(0.98); }
+  .sub-go:disabled { opacity: 0.6; cursor: default; }
+  .sub-done { padding: 6px 0 4px; }
+  .sub-done .tick {
+    width: 54px; height: 54px; border-radius: 50%; background: #e7f6ec; color: #1a9b4b;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;
+  }
+  .sub-done .tick svg { width: 28px; height: 28px; }
+  .sub-done p { color: #555; font-size: 0.92rem; line-height: 1.5; margin-top: 6px; }
+
   @keyframes heroIn { from { opacity: 0; transform: scale(1.14); } to { opacity: 1; transform: scale(1); } }
   @keyframes drift  { from { transform: scale(1); } to { transform: scale(1.06); } }
   @keyframes rise   { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
@@ -229,6 +365,9 @@
     .store-btn.primary:hover { border-color: var(--accent); }
     .add-store-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.55); }
     .footer-mark a:hover { color: #fff; }
+    body.presave .footer-mark a:hover { color: #000; }
+    .ps-btn:hover { background: #dce0ee; }
+    .sub-go:hover { opacity: 0.92; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -248,7 +387,7 @@
 <script type="module">
 import { initializeApp }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, query, where, getDocs, limit, updateDoc }
+import { getFirestore, collection, query, where, getDocs, limit, updateDoc, addDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -264,6 +403,14 @@ const firebaseConfig = {
 const app  = initializeApp(firebaseConfig);
 const db   = getFirestore(app);
 const auth = getAuth(app);
+
+// ── Settings you may want to change ──
+// true  = a release whose release date is still in the future shows the
+//         pre-save page even if some store links already exist.
+// false = pre-save shows only while there are NO live store links.
+const PRESAVE_UNTIL_RELEASE_DATE = true;
+// Firestore collection that receives the "Want the latest updates?" emails.
+const SUBSCRIBERS_COLLECTION = 'smartLinkSubscribers';
 
 const STORE_LABELS = {
   spotify:      'Spotify',
@@ -282,6 +429,10 @@ const STORE_LABELS = {
 // never free text. The first one that has a link becomes the big button.
 const STORE_ORDER = ['spotify','appleMusic','youtubeMusic','audiomack','boomplay','deezer','amazonMusic','tidal','youtube','itunes','soundcloud'];
 
+// Order of the rows on the PRE-SAVE page (same as the reference page,
+// then Boomplay and Audiomack). Delete a name here to hide that store.
+const PRESAVE_ORDER = ['appleMusic','amazonMusic','spotify','youtubeMusic','deezer','tidal','boomplay','audiomack'];
+
 // Official brand marks (Simple Icons paths) on each brand's own color.
 const STORE_ICONS = {
   spotify: { bg: '#1ED760', svg: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>' },
@@ -298,11 +449,30 @@ const STORE_ICONS = {
 };
 const DEFAULT_ICON = { bg: 'rgba(0,0,0,0.55)', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' };
 
+// ── PRE-SAVE look: how each store's logo + name is drawn ──
+//  sq     = brand glyph on a rounded colored square
+//  circle = brand glyph on a colored circle
+//  bare   = brand glyph drawn directly in the brand color (no background)
+//  img    = the PNG logo (Amazon Music / Boomplay), re-scaled for the 38px box
+const PS_LOGO = {
+  appleMusic:   { mode: 'sq',     bg: '#FA243C',            word: 'apple',    name: 'Apple Music',   pre: 'Pre-add on', btn: 'Pre-add' },
+  amazonMusic:  { mode: 'img',    word: 'amazon',    name: 'Amazon Music',
+                  img: '<img src="https://cdn.phototourl.com/member/2026-09-30-f6a2df04-2a3f-46b2-9ed3-dcb35154b7eb.png" alt="" decoding="async" referrerpolicy="no-referrer" style="width:146.1px;height:145.7px;left:-56.4px;top:-56.9px">' },
+  spotify:      { mode: 'bare',   fill: '#1ED760',           word: 'spotify',  name: 'Spotify' },
+  youtubeMusic: { mode: 'bare',   fill: '#FF0000',           word: 'ytm',      name: 'YouTube Music' },
+  deezer:       { mode: 'bare',   fill: '#A238FF',           word: 'deezer',   name: 'DEEZER' },
+  tidal:        { mode: 'bare',   fill: '#000000',           word: 'tidal',    name: 'TIDAL' },
+  boomplay:     { mode: 'img',    word: 'boomplay',  name: 'Boomplay',
+                  img: '<img src="https://cdn.phototourl.com/member/2026-09-30-85fe6d29-d8ef-47c2-a494-b5baab0a97f3.png" alt="" decoding="async" referrerpolicy="no-referrer" style="width:171.7px;height:171.3px;left:-66.5px;top:-66.9px">' },
+  audiomack:    { mode: 'circle', bg: '#FFA200',            word: 'audiomack', name: 'audiomack' }
+};
+
 // ── state ──
 let currentItem   = null;
 let currentDocRef = null;
 let addFormOpen   = false;
 let authUser      = null;   // the signed-in visitor, if any
+let pageMode      = 'live'; // 'live' | 'presave'
 
 const $ = (id) => document.getElementById(id);
 
@@ -355,6 +525,59 @@ function orderedStoreKeys(live) {
   ];
 }
 
+function releaseMeta(item) {
+  const sl = item.smartLink || {};
+  return {
+    title:      sl.title || item.releaseTitle || 'Untitled',
+    artist:     sl.artistName || item.artistName || 'Unknown Artist',
+    artworkUrl: sl.thumbnailUrl || item.coverURL || ''
+  };
+}
+
+/* ═════════════ release date + mode ═════════════ */
+
+// Reads the release date from the submission (Firestore Timestamp,
+// "YYYY-MM-DD" text, or a number) and returns local midnight of that day.
+function getReleaseDate(item) {
+  const sl = item.smartLink || {};
+  const raw = item.releaseDate ?? sl.releaseDate ?? item.release_date ?? item.scheduledDate
+           ?? (item.releaseInfo && item.releaseInfo.releaseDate) ?? null;
+  if (raw === null || raw === undefined || raw === '') return null;
+  let d = null;
+  if (typeof raw === 'object' && typeof raw.toDate === 'function') {
+    d = raw.toDate();
+  } else if (typeof raw === 'object' && typeof raw.seconds === 'number') {
+    d = new Date(raw.seconds * 1000);
+  } else if (typeof raw === 'number') {
+    d = new Date(raw < 1e12 ? raw * 1000 : raw);
+  } else if (typeof raw === 'string') {
+    const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(raw);
+  }
+  if (!d || isNaN(d.getTime())) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function isReleaseInFuture(item) {
+  const rd = getReleaseDate(item);
+  if (!rd) return false;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return rd.getTime() > today.getTime();
+}
+
+// PRE-SAVE while there are no live store links yet (or, if the switch
+// above is on, while the release date is still in the future).
+// The moment real store links exist (and the date has come) it is LIVE.
+function decideMode(item) {
+  const hasLinks = Object.keys(getLiveStores()).length > 0;
+  if (!hasLinks) return 'presave';
+  if (PRESAVE_UNTIL_RELEASE_DATE && isReleaseInFuture(item)) return 'presave';
+  return 'live';
+}
+
+/* ═════════════ LIVE mode (unchanged behaviour) ═════════════ */
+
 function buildStoreButton(key, url, animate, index) {
   const a = document.createElement('a');
   a.className = 'store-btn' + (animate ? ' enter' : '');
@@ -405,8 +628,7 @@ function availablePlatformsToAdd() {
 
 // The add-a-store control ONLY exists for the signed-in owner of the
 // release, and only once the release already has at least one live
-// link (a release with none is "not delivered yet"). Everyone else
-// gets an empty section.
+// link. Everyone else gets an empty section.
 function renderAddStoreSection() {
   const container = $('addStoreSection');
   if (!container) return;
@@ -495,15 +717,12 @@ function setBackdrop(url) {
   probe.src = url;
 }
 
-// Built ONCE per page load. Later changes only touch the store list
-// and add-store section.
-function renderRelease(item) {
-  currentItem = item;
+// LIVE layout. Built ONCE per page load. Later changes only touch the
+// store list and add-store section.
+function renderLive(item) {
   const sl      = item.smartLink || {};
-  const title   = sl.title || item.releaseTitle || 'Untitled';
-  const artist  = sl.artistName || item.artistName || 'Unknown Artist';
+  const { title, artist, artworkUrl } = releaseMeta(item);
   const initial = artist.charAt(0).toUpperCase();
-  const artworkUrl = sl.thumbnailUrl || item.coverURL || '';
 
   const textHtml = `
     <div class="hero-fade"></div>
@@ -516,27 +735,20 @@ function renderRelease(item) {
     ? `<div class="hero"><img id="artworkImg" src="${escHtml(artworkUrl)}" alt="${escHtml(title)}" decoding="async">${textHtml}</div>`
     : `<div class="hero placeholder"><div class="hero-initial">${escHtml(initial)}</div>${textHtml}</div>`;
 
-  const live     = getLiveStores();
-  const hasLinks = Object.keys(live).length > 0;
+  const live = getLiveStores();
 
   // Optional "all platforms" link — only when links exist but the
   // release isn't fully resolved yet.
-  const fallback = (hasLinks && !sl.resolved && sl.pageUrl && isValidHttpUrl(sl.pageUrl))
+  const fallback = (!sl.resolved && sl.pageUrl && isValidHttpUrl(sl.pageUrl))
     ? `<a class="store-btn wide enter" style="--i:${Object.keys(live).length}" href="${escHtml(sl.pageUrl)}" target="_blank" rel="noopener"><span class="store-name">All platforms</span></a>`
     : '';
 
-  const bodyHtml = hasLinks
-    ? `<div class="stores-grid" id="storesList"></div>${fallback}
-       <div id="addStoreSection"></div>`
-    : `<div class="pending-box">
-         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-         <div class="pending-title">Not live yet</div>
-         <div class="pending-text">This release hasn’t been delivered to stores yet. Check back soon.</div>
-       </div>`;
-
   $('card').innerHTML = `
     ${heroHtml}
-    <div class="body">${bodyHtml}</div>
+    <div class="body">
+      <div class="stores-grid" id="storesList"></div>${fallback}
+      <div id="addStoreSection"></div>
+    </div>
     <div class="footer-mark">Distributed by <a href="https://www.444musicdistro.com" target="_blank" rel="noopener">444Music</a></div>`;
 
   const img = $('artworkImg');
@@ -547,17 +759,234 @@ function renderRelease(item) {
   }
   setBackdrop(artworkUrl);
 
-  if (hasLinks) {
-    renderStores(true, true);   // first draw: buttons rise in one after another
-    renderAddStoreSection();    // stays empty unless the visitor is the owner
+  renderStores(true, true);   // first draw: buttons rise in one after another
+  renderAddStoreSection();    // stays empty unless the visitor is the owner
+}
+
+/* ═════════════ PRE-SAVE mode ═════════════ */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function subKey()  { return '444sub:' + (getSlugFromUrl() || 'x'); }
+function isSubscribed() {
+  try { return localStorage.getItem(subKey()) === '1'; } catch { return false; }
+}
+function markSubscribed() {
+  try { localStorage.setItem(subKey(), '1'); } catch {}
+}
+function wasDismissedThisVisit() {
+  try { return sessionStorage.getItem(subKey() + ':x') === '1'; } catch { return false; }
+}
+function markDismissed() {
+  try { sessionStorage.setItem(subKey() + ':x', '1'); } catch {}
+}
+
+// Where a Pre-save / Pre-add button sends the fan:
+//  1. a pre-save link you saved on the release (smartLink.presaveLinks.<store>)
+//  2. the real store link, if one already exists
+//  3. that store's search page for "artist title"
+function presaveUrl(key, item, live) {
+  const sl = item.smartLink || {};
+  const custom = sl.presaveLinks && sl.presaveLinks[key];
+  if (custom && isValidHttpUrl(custom)) return String(custom).trim();
+  if (live[key]) return live[key];
+  const { title, artist } = releaseMeta(item);
+  const q = encodeURIComponent(`${artist} ${title}`);
+  const map = {
+    spotify:      `https://open.spotify.com/search/${q}`,
+    appleMusic:   `https://music.apple.com/search?term=${q}`,
+    amazonMusic:  `https://music.amazon.com/search/${q}`,
+    youtubeMusic: `https://music.youtube.com/search?q=${q}`,
+    deezer:       `https://www.deezer.com/search/${q}`,
+    tidal:        `https://tidal.com/search?q=${q}`,
+    boomplay:     `https://www.boomplay.com/search/default/${q}`,
+    audiomack:    `https://audiomack.com/search?q=${q}`
+  };
+  return map[key] || '';
+}
+
+function psIcon(key) {
+  const cfg = PS_LOGO[key];
+  const base = STORE_ICONS[key] || DEFAULT_ICON;
+  if (cfg.mode === 'img')    return `<span class="ps-ico img">${cfg.img}</span>`;
+  if (cfg.mode === 'sq')     return `<span class="ps-ico sq" style="background:${cfg.bg}">${base.svg}</span>`;
+  if (cfg.mode === 'circle') return `<span class="ps-ico circle" style="background:${cfg.bg}">${base.svg}</span>`;
+  // bare: draw the glyph straight in the brand color
+  return `<span class="ps-ico">${base.svg.replace('fill="#fff"', `fill="${cfg.fill}"`)}</span>`;
+}
+
+function psWord(key) {
+  const cfg = PS_LOGO[key];
+  if (cfg.word === 'apple') {
+    return `<span class="ps-word apple"><small>${escHtml(cfg.pre)}</small><b>${escHtml(cfg.name)}</b></span>`;
   }
+  return `<span class="ps-word ${cfg.word}">${escHtml(cfg.name)}</span>`;
+}
+
+function buildPresaveRow(key, item, live) {
+  const cfg = PS_LOGO[key];
+  const url = presaveUrl(key, item, live);
+  if (!url) return '';
+  return `
+    <div class="ps-row">
+      <div class="ps-logo">${psIcon(key)}${psWord(key)}</div>
+      <a class="ps-btn" href="${escHtml(url)}" target="_blank" rel="noopener" data-key="${escHtml(key)}">${escHtml(cfg.btn || 'Pre-save')}</a>
+    </div>`;
+}
+
+function formatReleaseDate(d) {
+  try { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch { return ''; }
+}
+
+function renderPresave(item) {
+  document.body.classList.add('presave');
+  const { title, artist, artworkUrl } = releaseMeta(item);
+  const initial = artist.charAt(0).toUpperCase();
+  const live    = getLiveStores();
+  const rows    = PRESAVE_ORDER.map(k => PS_LOGO[k] ? buildPresaveRow(k, item, live) : '').join('');
+
+  const rd = getReleaseDate(item);
+  const dateNote = (rd && isReleaseInFuture(item))
+    ? `<div class="ps-note">Releases ${escHtml(formatReleaseDate(rd))}</div>`
+    : '';
+
+  const coverHtml = artworkUrl
+    ? `<div class="ps-cover"><img id="artworkImg" src="${escHtml(artworkUrl)}" alt="${escHtml(title)}" decoding="async"></div>`
+    : `<div class="ps-cover placeholder"><div class="ps-initial">${escHtml(initial)}</div></div>`;
+
+  const envelope = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3,7 12,13 21,7"/></svg>`;
+  const avatarStyle = artworkUrl ? `background-image:url('${escHtml(artworkUrl.replace(/'/g, '%27'))}')` : '';
+
+  $('card').innerHTML = `
+    <div class="ps-wrap">
+      ${coverHtml}
+      <div class="ps-title">${escHtml(title)}</div>
+      <div class="ps-artist">${escHtml(artist)}</div>
+      <div class="ps-sub">Choose music service</div>
+      <div class="ps-list" id="psList">${rows}</div>
+      ${dateNote}
+    </div>
+    <div class="footer-mark">Distributed by <a href="https://www.444musicdistro.com" target="_blank" rel="noopener">444Music</a></div>
+
+    <div class="sub-overlay" id="subOverlay" aria-hidden="true">
+      <div class="sub-dialog" role="dialog" aria-modal="true" aria-labelledby="subHeading" id="subDialog">
+        <button type="button" class="sub-close" id="subClose" aria-label="Close">&times;</button>
+        <div id="subFormView">
+          <div class="sub-avatar" style="${avatarStyle}"></div>
+          <div class="sub-h" id="subHeading">Want the latest updates?</div>
+          <div class="sub-field">
+            ${envelope}
+            <input type="email" id="subEmail" class="sub-input" placeholder="Email address" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="sub-error" id="subError"></div>
+          <div class="sub-consent">I acknowledge that by clicking “Subscribe”, I am providing my email address to 444Music, who may contact me with personalized communications.</div>
+          <button type="button" class="sub-go" id="subGo">Subscribe</button>
+        </div>
+      </div>
+    </div>`;
+
+  document.title = `${title} — ${artist}`;
+
+  const img = $('artworkImg');
+  if (img) {
+    if (img.complete) img.classList.add('loaded');
+    else img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
+    img.addEventListener('error', () => img.classList.add('loaded'), { once: true });
+  }
+  setBackdrop(artworkUrl);
+
+  // Pre-save / Pre-add: the link opens the store in a new tab (normal
+  // link behaviour), and the email popup appears on this page.
+  $('psList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.ps-btn');
+    if (!btn) return;
+    if (!isSubscribed()) setTimeout(openSubModal, 450);
+  });
+
+  $('subClose').addEventListener('click', () => closeSubModal(true));
+  $('subOverlay').addEventListener('click', (e) => { if (e.target === $('subOverlay')) closeSubModal(true); });
+  $('subGo').addEventListener('click', onSubscribe);
+  $('subEmail').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onSubscribe(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSubModal(true); });
+
+  // Also offer the popup shortly after the page opens (once per visit).
+  if (!isSubscribed() && !wasDismissedThisVisit()) setTimeout(openSubModal, 1400);
+}
+
+function openSubModal() {
+  const m = $('subOverlay');
+  if (!m || isSubscribed()) return;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+}
+
+function closeSubModal(dismissed) {
+  const m = $('subOverlay');
+  if (!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+  if (dismissed) markDismissed();
+}
+
+async function onSubscribe() {
+  const input = $('subEmail');
+  const errEl = $('subError');
+  const btn   = $('subGo');
+  const email = input.value.trim().toLowerCase();
+
+  if (!EMAIL_RE.test(email)) {
+    errEl.textContent = 'Please enter a valid email address.';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Subscribing…';
+
+  const { title, artist } = releaseMeta(currentItem);
+  try {
+    await addDoc(collection(db, SUBSCRIBERS_COLLECTION), {
+      email,
+      slug:      getSlugFromUrl() || '',
+      releaseId: currentDocRef ? currentDocRef.id : '',
+      title,
+      artist,
+      source:    'presave',
+      createdAt: serverTimestamp()
+    });
+    markSubscribed();
+    $('subFormView').innerHTML = `
+      <div class="sub-done">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,12.5 10,17.5 19,7.5"/></svg></div>
+        <div class="sub-h" style="margin-bottom:0">You’re on the list</div>
+        <p>We’ll email you the moment “${escHtml(title)}” is live.</p>
+      </div>`;
+    setTimeout(() => closeSubModal(false), 2200);
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = 'Couldn’t subscribe — please try again.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Subscribe';
+  }
+}
+
+/* ═════════════ entry ═════════════ */
+
+// Built ONCE per page load. Picks pre-save or live from the data.
+function renderRelease(item) {
+  currentItem = item;
+  pageMode = decideMode(item);
+  if (pageMode === 'presave') renderPresave(item);
+  else renderLive(item);
 }
 
 // Learn who (if anyone) is signed in. Fans stay signed out and never
 // get the add control; the owner sees it as soon as their session loads.
 onAuthStateChanged(auth, (user) => {
   authUser = user || null;
-  if (currentItem) renderAddStoreSection();
+  if (currentItem && pageMode === 'live') renderAddStoreSection();
 });
 
 async function load() {
