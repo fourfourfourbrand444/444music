@@ -348,7 +348,7 @@ import {
   getAuth, onAuthStateChanged, EmailAuthProvider,
   reauthenticateWithCredential, updatePassword, signOut
 } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
@@ -369,6 +369,17 @@ const CLOUD_NAME     = "dlbgqtvqg";
 const UPLOAD_PRESET  = "glmamp2y";
 
 const $ = (id) => document.getElementById(id);
+
+/* ── public artist profile (so the picture shows on the home page, artist pages and share cards) ── */
+const akey = (n) => encodeURIComponent(n.trim().toLowerCase()).replace(/%/g, "~").slice(0, 120);
+let curName = "", curPic = "";
+function publishProfile(user) {
+  if (!user || !curName || !curPic) return;
+  setDoc(doc(db, "artistProfiles", akey(curName)), { name: curName, photo: curPic, uid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+}
+function cachePic(url) {
+  try { if (url) sessionStorage.setItem("m4_pp", url); else sessionStorage.removeItem("m4_pp"); } catch (e) {}
+}
 
 /* ── helpers ── */
 function say(id, text, type) {
@@ -449,6 +460,10 @@ onAuthStateChanged(auth, async (user) => {
     $("profilePic").src = data.profilePic;
     $("sideAvatar").src = data.profilePic;
   }
+  curName = (data.name || "").trim();
+  curPic  = data.profilePic || "";
+  cachePic(curPic);
+  publishProfile(user);
 
   // Keep the users document in step with the login email
   if (user.email && data.email !== user.email) {
@@ -480,6 +495,8 @@ $("saveNameBtn").addEventListener("click", async () => {
     await updateDoc(doc(db, "users", user.uid), { name: newName });
     $("headName").textContent = newName;
     $("sideName").textContent = newName;
+    curName = newName;
+    publishProfile(user);
     say("nameMsg", "Saved.", "success");
   } catch (err) {
     say("nameMsg", "Couldn't save. " + err.message, "error");
@@ -505,6 +522,9 @@ $("uploadPic").addEventListener("change", async function () {
     if (!res.ok) throw new Error("Image upload failed");
     const url = (await res.json()).secure_url;
     await updateDoc(doc(db, "users", user.uid), { profilePic: url });
+    curPic = url;
+    cachePic(url);
+    publishProfile(user);
     $("profilePic").src = url;
     $("sideAvatar").src = url;
   } catch (err) {
