@@ -50,7 +50,7 @@ header .wrap{height:100%;display:flex;align-items:center;justify-content:space-b
 .ft h4{font-size:21px;font-weight:800;letter-spacing:-.04em;line-height:1.02;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,.35)}
 .ft p{font-size:11px;font-weight:600;color:rgba(255,255,255,.88);margin-top:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-/* paged song lists (swipe sideways, next page peeks in) */
+/* paged song lists */
 .pg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 0 0 16px;scrollbar-width:none}.pg::-webkit-scrollbar{display:none}
 .pgp{flex:0 0 88%;scroll-snap-align:start;padding-right:16px;min-width:0}
 .pg::after{content:"";flex:0 0 1px}
@@ -160,6 +160,26 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .al{width:270px;border-radius:14px;overflow:hidden;text-align:center;background:rgba(44,44,46,.96)}
 .al-body{padding:20px 16px 18px}.al h3{font-size:17px;font-weight:600;margin-bottom:4px}.al p{font-size:13px;line-height:1.4;color:rgba(255,255,255,.85)}
 .al button{display:block;width:100%;padding:13px;border-top:.5px solid var(--sep);color:var(--acc);font-size:17px;font-weight:600}
+
+/* artist links, follow, share, extra shelves */
+.sheet.up{z-index:3750}
+.lk{cursor:pointer}.pinfo .lk{text-decoration:underline}
+.acts{display:flex;gap:10px;justify-content:center}
+.fbtn{height:38px;padding:0 22px;border-radius:999px;background:transparent;color:var(--acc);font-size:14px;font-weight:700;border:1.5px solid var(--acc)}
+.fbtn.on{background:var(--fill);color:#fff;border-color:transparent}
+.fbtn.ib{width:38px;padding:0;display:grid;place-items:center;font-size:15px;background:var(--fill);color:#fff;border-color:transparent}
+.ac{flex:0 0 auto;width:110px;text-align:center;cursor:pointer}
+.ac .avl{width:110px;height:110px;font-size:32px;margin:0 auto}
+.ac b{display:block;margin-top:8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px}
+.bga{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gt{height:84px;border-radius:14px;padding:12px;text-align:left;font-size:17px;font-weight:700;color:#fff;overflow:hidden;line-height:1.15}
+.shm{position:fixed;inset:0;z-index:5200;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px}.shm.open{display:flex}
+.shc{width:100%;max-width:380px;background:var(--s1);border-radius:22px;padding:14px}
+.shc img{width:100%;max-height:60svh;object-fit:contain;border-radius:14px;background:#000;display:block}
+.shb{display:flex;gap:8px;margin-top:12px}
+.shb button{flex:1;height:44px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:700}.shb .pri{background:var(--acc);color:#000}
+.shl{text-align:center;color:var(--t2);padding:60px 10px;font-size:14px;word-break:break-all}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -241,6 +261,8 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
   <button type="button" class="ad-dismiss" id="adDismiss">Dismiss</button>
 </div>
 
+<div class="shm" id="shm"><div class="shc"><div id="shBody"></div><div class="shb"><button class="pri" id="shGo">Share</button><button id="shCopy">Copy link</button><button id="shSave">Save</button></div></div></div>
+
 <div class="al-ov" id="alOv">
   <div class="al" role="alertdialog" aria-modal="true"><div class="al-body"><h3 id="alTitle"></h3><p id="alMsg"></p></div><button type="button" id="alOk">OK</button></div>
 </div>
@@ -248,7 +270,7 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
@@ -268,7 +290,7 @@ const byViews = l => [...l].sort((a, b) => (b.views || 0) - (a.views || 0));
 const cover = s => `<div class="cv">${s.artwork ? `<img loading="lazy" decoding="async" src="${esc(s.artwork)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-music"></i></div>`;
 
 const BAD = new Set(JSON.parse(sessionStorage.getItem("m4_bad") || "[]"));
-let TOP = [], NEW = [], ALL = [], BN = [], LISTS = {}, PL = [], ARTISTS = [], chip = "hot", bt = null, curArtist = null;
+let AL = [], TOP = [], NEW = [], ALL = [], BN = [], LISTS = {}, PL = [], ARTISTS = [], chip = "hot", bt = null, curArtist = null;
 const PAL = shuf([["#ff5f6d", "#7a1630"], ["#4776e6", "#14246b"], ["#f7971e", "#7a3300"], ["#11998e", "#06353a"], ["#ee5a6f", "#5a0f2e"], ["#3a7bd5", "#0b1d3a"], ["#56ab2f", "#14430c"], ["#ffd60a", "#6b4a00"]]);
 
 /* ── data (cached per session to keep calls low) ── */
@@ -286,7 +308,7 @@ async function api(sort, q) {
 
 /* ── song rows ── */
 const reg = (k, l) => (LISTS[k] = l, k);
-const row = (s, key, i, ranked) => `<div class="r" data-l="${key}" data-i="${i}">${ranked ? `<div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>` : ""}${cover(s)}<div class="ri"><b>${esc(s.title)}</b><span><i class="fa-solid fa-chart-simple"></i>${esc(s.artist)} · ${fmt(s.views)} streams</span></div><div class="pb"><i class="fa-solid fa-play"></i></div></div>`;
+const row = (s, key, i, ranked) => `<div class="r" data-l="${key}" data-i="${i}">${ranked ? `<div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>` : ""}${cover(s)}<div class="ri"><b>${esc(s.title)}</b><span><i class="fa-solid fa-chart-simple"></i><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a> · ${fmt(s.views)} streams</span></div><div class="pb"><i class="fa-solid fa-play"></i></div></div>`;
 function rows(list, key, ranked) {
   reg(key, list);
   return list.map((s, i) => row(s, key, i, ranked)).join("");
@@ -302,14 +324,14 @@ function pager(list, key, per, ranked) {
 }
 
 /* ── cards ── */
-const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s)}<b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div>`;
+const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s)}<b>${esc(s.title)}</b><span><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></span></div>`;
 const names = l => [...new Set(l.map(s => s.artist))].slice(0, 3).join(", ");
 const flCard = (p, i, k) => {
   const c = PAL[k % PAL.length], s = shuf(p.songs.filter(x => x.artistPhoto || x.artwork))[0] || {}, im = s.artistPhoto || s.artwork || "";
   return `<div class="pc fl" data-p="${i}"><div class="fc" style="--g1:${c[0]};--g2:${c[1]}">${im ? `<img class="fbg" loading="lazy" src="${esc(im)}" alt="" onerror="this.remove()">` : ""}<img class="flogo" src="https://www.444musicdistro.com/black.png" alt=""><div class="ft"><h4>${esc(p.t)}</h4><p>${esc(names(p.songs))}</p></div></div><span>${p.songs.length} songs</span></div>`;
 };
 
-/* ── top artists ── */
+/* ── artists (profile photo only, never song artwork) ── */
 function buildArtists() {
   const m = new Map();
   ALL.forEach(s => {
@@ -319,8 +341,8 @@ function buildArtists() {
     a.songs.push(s); a.plays += s.views || 0;
     if (!a.photo && s.artistPhoto) a.photo = s.artistPhoto;
   });
-  return [...m.values()].map(a => { a.songs = byViews(a.songs); if (!a.photo) { const w = a.songs.find(s => s.artwork); a.photo = w ? w.artwork : ""; } return a; })
-    .sort((a, b) => b.plays - a.plays).slice(0, 12);
+  return [...m.values()].map(a => { a.songs = byViews(a.songs); return a; })
+    .sort((a, b) => b.plays - a.plays);
 }
 const avatar = (a, big) => `<div class="avl ${big ? "big" : ""}">${a.photo ? `<img loading="lazy" decoding="async" src="${esc(a.photo)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-user"></i></div>`;
 const artistRow = (a, i) => `<div class="r" data-a="${i}"><div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>${avatar(a)}<div class="ri"><b>${esc(a.name)}</b><span>${fmt(a.plays)} streams · ${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}</span></div><i class="fa-solid fa-chevron-right" style="color:var(--t3);font-size:13px"></i></div>`;
@@ -333,7 +355,7 @@ function artistPager(list, per) {
 /* ── banner ── */
 function renderBanner() {
   clearInterval(bt);
-  $("track").innerHTML = BN.map((s, i) => { const img = esc(s.artistPhoto || s.artwork || ""); const c = PAL[i % PAL.length]; return `<div class="sl" style="--g1:${c[0]};--g2:${c[1]}">${img ? `<img class="bcov" decoding="async" src="${img}" alt="">` : ""}<div class="shade"></div><div class="btxt"><small>${TOP.slice(0, 12).some(x => x.videoId === s.videoId) ? "Trending on 444Music" : "New release"}</small><h3>${esc(s.title)}</h3><p>${esc(s.artist)}</p><button class="bplay" data-b="${i}"><i class="fa-solid fa-play"></i>Play</button></div></div>`; }).join("");
+  $("track").innerHTML = BN.map((s, i) => { const img = esc(s.artistPhoto || s.artwork || ""); const c = PAL[i % PAL.length]; return `<div class="sl" style="--g1:${c[0]};--g2:${c[1]}">${img ? `<img class="bcov" decoding="async" src="${img}" alt="">` : ""}<div class="shade"></div><div class="btxt"><small>${TOP.slice(0, 12).some(x => x.videoId === s.videoId) ? "Trending on 444Music" : "New release"}</small><h3>${esc(s.title)}</h3><p><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></p><button class="bplay" data-b="${i}"><i class="fa-solid fa-play"></i>Play</button></div></div>`; }).join("");
   $("dots").innerHTML = BN.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
   if (BN.length > 1) bt = setInterval(() => { const t = $("track"); if (document.hidden) return; const b = t.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return; t.scrollTo({ left: ((Math.round(t.scrollLeft / t.clientWidth) + 1) % BN.length) * t.clientWidth, behavior: "smooth" }); }, 5000);
 }
@@ -345,7 +367,7 @@ function bannerPlay(i) {
 
 /* ── pages ── */
 function renderFY() {
-  ARTISTS = buildArtists();
+  AL = buildArtists(); ARTISTS = AL.slice(0, 12);
   const sec = (t, inner, more) => `<div class="sec"><div class="sh-h"><h2>${esc(t)}</h2>${more ? `<button class="more" data-go="tr">More <i class="fa-solid fa-chevron-right"></i></button>` : ""}</div>${inner}</div>`;
   const hs = inner => `<div class="hs">${inner}</div>`;
 
@@ -354,20 +376,41 @@ function renderFY() {
   const tn = shuf(TOP.slice(0, 30)).slice(0, 12), nn = shuf(NEW.slice(0, 30)).slice(0, 15);
   reg("tn", tn); reg("nn", nn);
 
-  // Genre playlist cards
+  // Genre playlist cards + "This Is" artist mixes
   const gm = {};
   ALL.forEach(s => { const k = (s.genre || "").trim(); if (k) (gm[k] = gm[k] || []).push(s); });
   PL = shuf(Object.entries(gm).filter(([, v]) => v.length >= 3)).slice(0, 8).map(([k, v]) => ({ t: k + " Hits", d: "Top " + k + " songs", songs: byViews(v) }));
+  const GN = PL.length;
+  PL = PL.concat(AL.filter(a => a.songs.length >= 3).slice(0, 8).map(a => ({ t: "This Is " + a.name, d: "Songs by " + a.name, songs: a.songs })));
 
   $("fyBody").innerHTML =
     (hot.length ? sec("Hot", pager(hot, "hot", 5, true), true) : "") +
     sec("Trending Now", hs(tn.map((s, i) => songCard(s, i, "tn")).join("")), true) +
-    (PL.length ? sec("Genre Playlists", hs(PL.map((p, k) => flCard(p, k, k)).join(""))) : "") +
+    (GN ? sec("Genre Playlists", hs(PL.slice(0, GN).map((p, k) => flCard(p, k, k)).join(""))) : "") +
     (ARTISTS.length ? sec("Top Artists", artistPager(ARTISTS, 3)) : "") +
-    sec("New Releases", hs(nn.map((s, i) => songCard(s, i, "nn")).join("")));
+    sec("New Releases", hs(nn.map((s, i) => songCard(s, i, "nn")).join(""))) +
+    moreShelves(sec, hs, GN);
   const seen = new Set();
   BN = shuf([...shuf(TOP.slice(0, 12)).slice(0, 3), ...shuf(NEW.slice(0, 12)).slice(0, 3)]).filter(s => !seen.has(s.videoId) && seen.add(s.videoId)).slice(0, 5);
   renderBanner();
+}
+// extra Spotify-style shelves so the home feed scrolls longer
+function moreShelves(sec, hs, GN) {
+  let h = "";
+  const mx = PL.slice(GN);
+  if (mx.length) h += sec("Artist Mixes", hs(mx.map((p, k) => flCard(p, GN + k, GN + k + 3)).join("")));
+  const pk = shuf(ALL).slice(0, 15); reg("pk", pk);
+  h += sec("Picked for You", hs(pk.map((s, i) => songCard(s, i, "pk")).join("")));
+  if (TOP.length >= 10) h += sec("Top Charts", pager(TOP.slice(0, 20), "tc", 5, true), true);
+  const di = shuf(AL).slice(0, 14);
+  if (di.length) h += sec("Artists to Discover", hs(di.map(a => `<div class="ac" data-an="${esc(a.name)}">${avatar(a)}<b>${esc(a.name)}</b><span>${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}</span></div>`).join("")));
+  const gc = {}; ALL.forEach(s => { const k = (s.genre || "").trim(); if (k) (gc[k] = gc[k] || []).push(s); });
+  const ge = Object.entries(gc).sort((a, b) => b[1].length - a[1].length);
+  ge.slice(0, 4).forEach(([g, l], i) => { const v = byViews(l).slice(0, 15), k = "g" + i; reg(k, v); h += sec(g, hs(v.map((s, j) => songCard(s, j, k)).join(""))); });
+  const fr = NEW.slice(15, 40);
+  if (fr.length >= 4) { reg("fr", fr); h += sec("Fresh Off the Press", hs(fr.map((s, i) => songCard(s, i, "fr")).join(""))); }
+  if (ge.length) h += sec("Browse All", `<div class="bga">${ge.slice(0, 12).map(([g], i) => `<button class="gt" style="background:linear-gradient(135deg,${PAL[i % PAL.length][0]},${PAL[i % PAL.length][1]})" data-gen="${esc(g)}">${esc(g)}</button>`).join("")}</div>`);
+  return h;
 }
 function renderTR() {
   const genres = [...new Set(ALL.map(s => (s.genre || "").trim()).filter(Boolean))].slice(0, 12);
@@ -392,43 +435,193 @@ async function load() {
   }
 }
 
-/* ── playlist sheet (genre playlist cards) ── */
+/* ── playlist sheet (genre playlist + This Is cards) ── */
 const collage = l => { const a = l.filter(s => s.artwork).slice(0, 4); return a.length >= 4 ? `<div class="col">${a.map(s => `<img loading="lazy" src="${esc(s.artwork)}" alt="">`).join("")}</div>` : a[0] ? `<img loading="lazy" src="${esc(a[0].artwork)}" alt="">` : ""; };
 function openPL(i) {
   const p = PL[i]; if (!p) return;
+  $("lsh").classList.remove("up");
   curArtist = null;
   $("plBody").innerHTML = `<div class="plh"><div class="cv" style="border-radius:16px">${collage(p.songs)}<i class="fa-solid fa-music"></i></div><div><h1>${esc(p.t)}</h1><p>${esc(p.d)} · ${p.songs.length} songs</p><button class="bplay" data-l="pl${i}" data-i="0"><i class="fa-solid fa-play"></i>Play all</button></div></div>${rows(p.songs, "pl" + i, true)}`;
   $("lsh").classList.add("open"); $("lsh").scrollTop = 0;
 }
 
-/* ── artist profile sheet ── */
+/* ── artist profile: follow, share, deep link ── */
+const akey = n => encodeURIComponent(n.trim().toLowerCase()).replace(/%/g, "~").slice(0, 120);
+const fdoc = a => doc(db, "follows", auth.currentUser.uid + "_" + akey(a.name));
+function paintFollow(a) {
+  const b = $("fBtn"), c = $("fCnt");
+  if (!b || curArtist !== a) return;
+  b.classList.toggle("on", !!a.fol); b.textContent = a.fol ? "Following" : "Follow";
+  c.textContent = a.cnt == null ? "" : " · " + fmt(a.cnt) + (a.cnt === 1 ? " follower" : " followers");
+}
+async function loadFollow(a) {
+  try {
+    const [d, n] = await Promise.all([getDoc(fdoc(a)), getCountFromServer(query(collection(db, "follows"), where("artist", "==", akey(a.name))))]);
+    a.fol = d.exists(); a.cnt = n.data().count;
+  } catch (e) {}
+  paintFollow(a);
+}
+async function toggleFollow() {
+  const a = curArtist; if (!a || a.busy) return;
+  a.busy = true;
+  const was = !!a.fol;
+  a.fol = !was; a.cnt = Math.max(0, (a.cnt || 0) + (was ? -1 : 1)); paintFollow(a);
+  try {
+    if (was) await deleteDoc(fdoc(a));
+    else await setDoc(fdoc(a), { uid: auth.currentUser.uid, artist: akey(a.name), name: a.name, createdAt: serverTimestamp() });
+  } catch (e) { a.fol = was; a.cnt = Math.max(0, a.cnt + (was ? 1 : -1)); paintFollow(a); }
+  a.busy = false;
+}
+const sameArtist = (s, k) => (s.artist || "").trim().toLowerCase() === k;
+function mkArtist(list) {
+  const songs = byViews(list); if (!songs.length) return null;
+  return { name: songs[0].artist.trim(), photo: (songs.find(s => s.artistPhoto) || {}).artistPhoto || "", plays: songs.reduce((x, s) => x + (s.views || 0), 0), songs };
+}
+function artistFor(name) {
+  const k = name.trim().toLowerCase();
+  const hit = AL.find(a => a.name.toLowerCase() === k);
+  if (hit) return hit;
+  const m = new Map();
+  Object.values(LISTS).flat().forEach(s => { if (sameArtist(s, k)) m.set(s.videoId, s); });
+  return mkArtist([...m.values()]);
+}
+async function openByName(name) {
+  let a = artistFor(name);
+  if (!a) { try { const k = name.trim().toLowerCase(); a = mkArtist((await api("top", name)).filter(s => sameArtist(s, k))); } catch (e) {} }
+  if (a) openArtist(a);
+}
+async function openDeep() {
+  let n = new URLSearchParams(location.search).get("artist");
+  if (!n) {
+    try {
+      const nx = localStorage.getItem("m4_next");
+      if (nx) {
+        localStorage.removeItem("m4_next");
+        const u = new URL(nx);
+        n = u.origin === location.origin ? u.searchParams.get("artist") : null;
+        if (n && u.pathname !== location.pathname) return location.replace(nx);
+      }
+    } catch (e) {}
+  }
+  if (n && n.trim()) openByName(n);
+}
 function renderArtist(a) {
   const plays = a.songs.reduce((x, s) => x + (s.views || 0), 0);
-  $("plBody").innerHTML = `<div class="ah">${avatar(a, true)}<h1>${esc(a.name)}</h1><p>${fmt(plays)} streams · ${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}</p><button class="bplay" style="margin-top:0" data-l="art" data-i="0"><i class="fa-solid fa-play"></i>Play all</button></div>${rows(a.songs, "art", true)}`;
+  $("plBody").innerHTML = `<div class="ah">${avatar(a, true)}<h1>${esc(a.name)}</h1><p>${fmt(plays)} streams · ${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}<span id="fCnt"></span></p><div class="acts"><button class="bplay" style="margin-top:0" data-l="art" data-i="0"><i class="fa-solid fa-play"></i>Play all</button><button class="fbtn" id="fBtn" data-f>Follow</button><button class="fbtn ib" data-sh aria-label="Share"><i class="fa-solid fa-arrow-up-from-bracket"></i></button></div></div>${rows(a.songs, "art", true)}`;
+  paintFollow(a);
 }
-async function openArtist(i) {
-  const a = ARTISTS[i]; if (!a) return;
+async function openArtist(a) {
+  if (!a) return;
   curArtist = a;
   renderArtist(a);
+  $("lsh").classList.toggle("up", $("psh").classList.contains("open"));
   $("lsh").classList.add("open"); $("lsh").scrollTop = 0;
+  loadFollow(a);
   // the home list only holds the latest songs, so ask the backend for more by this artist
   try {
     const r = await api("top", a.name), k = a.name.toLowerCase();
+    const mine = r.filter(s => sameArtist(s, k));
     const m = new Map(a.songs.map(s => [s.videoId, s]));
-    r.forEach(s => { if ((s.artist || "").trim().toLowerCase() === k) m.set(s.videoId, s); });
-    if (m.size > a.songs.length && curArtist === a) { a.songs = byViews([...m.values()]); renderArtist(a); }
+    mine.forEach(s => m.set(s.videoId, s));
+    let ch = m.size > a.songs.length;
+    if (!a.photo) { const w = mine.find(s => s.artistPhoto); if (w) { a.photo = w.artistPhoto; ch = true; } }
+    if (ch && curArtist === a) { a.songs = byViews([...m.values()]); renderArtist(a); }
   } catch (e) {}
 }
+
+/* ── share card (canvas) ── */
+const shareUrl = a => location.origin + location.pathname + "?artist=" + encodeURIComponent(a.name);
+const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function spark(c, x, y, rx, ry) { c.beginPath(); c.moveTo(x, y - ry); c.quadraticCurveTo(x, y, x + rx, y); c.quadraticCurveTo(x, y, x, y + ry); c.quadraticCurveTo(x, y, x - rx, y); c.quadraticCurveTo(x, y, x, y - ry); c.closePath(); }
+async function makeCard(a) {
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"), F = '"SF Pro Display","Inter",-apple-system,"Helvetica Neue",Arial,sans-serif';
+  const [ph, lg] = await Promise.all([loadImg(a.photo), loadImg("https://www.444musicdistro.com/black.png")]);
+  const bg = c.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#000"); bg.addColorStop(.55, "#04010d"); bg.addColorStop(1, "#3417ff");
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  let fs = 120;
+  const hdr = w => { c.font = w + " " + fs + "px " + F; };
+  hdr(800); const a1 = c.measureText("444").width; hdr(300); const a2 = c.measureText("SPOTLIGHT").width;
+  fs = Math.min(120, fs * 900 / (a1 + a2));
+  hdr(800); const b1 = c.measureText("444").width; hdr(300); const b2 = c.measureText("SPOTLIGHT").width;
+  const x0 = (W - b1 - b2) / 2, xr = x0 + b1 + b2;
+  c.fillStyle = "#fff"; c.textAlign = "left";
+  hdr(800); c.fillText("444", x0, 175); hdr(300); c.fillText("SPOTLIGHT", x0 + b1, 175);
+  const pt = "Follow on 444Music"; c.font = "600 36px " + F;
+  const pw = c.measureText(pt).width + 80;
+  c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, xr - pw, 235, pw, 76, 38); c.stroke();
+  c.textAlign = "center"; c.fillText(pt, xr - pw / 2, 285);
+  const cx = 540, cy = 790, R = 455;
+  const rg = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rg.addColorStop(0, "#fff"); rg.addColorStop(.5, "#b9a8ff"); rg.addColorStop(1, "#5b4bff");
+  c.beginPath(); c.arc(cx, cy, R + 12, 0, 7); c.fillStyle = rg; c.fill();
+  c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
+  c.fillStyle = "#16161a"; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  if (ph) { const s = Math.max(2 * R / ph.width, 2 * R / ph.height), dw = ph.width * s, dh = ph.height * s; c.drawImage(ph, cx - dw / 2, cy - dh / 2, dw, dh); }
+  else { c.fillStyle = "#fff"; c.globalAlpha = .22; c.font = "800 300px " + F; c.fillText((a.name[0] || "?").toUpperCase(), cx, cy + 105); c.globalAlpha = 1; }
+  const sh = c.createLinearGradient(0, cy + 120, 0, cy + R);
+  sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.78)");
+  c.fillStyle = sh; c.fillRect(cx - R, cy + 120, 2 * R, R - 120);
+  c.restore();
+  c.fillStyle = "#fff"; c.textAlign = "center";
+  let nf = 84; c.font = "800 " + nf + "px " + F;
+  while (c.measureText(a.name).width > 760 && nf > 36) { nf -= 4; c.font = "800 " + nf + "px " + F; }
+  c.fillText(a.name, cx, cy + R - 150);
+  c.globalAlpha = .85; c.font = "italic 300 40px " + F; c.fillText("Artist on 444Music", cx, cy + R - 90); c.globalAlpha = 1;
+  c.fillStyle = "#a43cd6"; spark(c, 205, 520, 190, 165); c.fill();
+  c.fillStyle = "#fff"; c.font = "800 38px " + F; c.fillText("ARTIST", 205, 532);
+  c.fillStyle = "#a43cd6"; spark(c, 930, 1150, 80, 80); c.fill();
+  if (lg) {
+    const h = 44, w = lg.width * h / lg.height, t = document.createElement("canvas"); t.width = w; t.height = h;
+    const q = t.getContext("2d"); q.drawImage(lg, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = "#fff"; q.fillRect(0, 0, w, h);
+    c.drawImage(t, (W - w) / 2, 1280);
+  } else { c.fillStyle = "#fff"; c.font = "800 36px " + F; c.fillText("444MUSIC", cx, 1318); }
+  return new Promise(r => cv.toBlob(r, "image/png"));
+}
+let shBlob = null, shA = null;
+async function shareArtist() {
+  const a = curArtist; if (!a) return;
+  shA = a; shBlob = null;
+  $("shBody").innerHTML = `<div class="shl">Creating your card…</div>`; $("shm").classList.add("open");
+  try {
+    shBlob = await makeCard(a);
+    if (shA === a && shBlob) $("shBody").innerHTML = `<img alt="" src="${URL.createObjectURL(shBlob)}">`;
+  } catch (e) { if (shA === a) $("shBody").innerHTML = `<div class="shl">${esc(shareUrl(a))}</div>`; }
+}
+$("shm").onclick = e => { if (e.target === $("shm")) $("shm").classList.remove("open"); };
+$("shGo").onclick = async () => {
+  const a = shA; if (!a) return;
+  const url = shareUrl(a), msg = "Follow " + a.name + " on 444Music";
+  try {
+    if (shBlob) {
+      const f = new File([shBlob], "444music-artist.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: msg + "\n" + url });
+    }
+    if (navigator.share) return await navigator.share({ title: a.name, text: msg, url });
+    await navigator.clipboard.writeText(url);
+    $("shGo").textContent = "Link copied"; setTimeout(() => $("shGo").textContent = "Share", 1500);
+  } catch (e) {}
+};
+$("shCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(shareUrl(shA)); } catch (e) { return; }
+  $("shCopy").textContent = "Copied"; setTimeout(() => $("shCopy").textContent = "Copy link", 1500);
+};
+$("shSave").onclick = () => {
+  if (!shBlob) return;
+  const l = document.createElement("a"); l.href = URL.createObjectURL(shBlob); l.download = "444music-artist.png"; l.click();
+};
 
 /* ── player (YouTube IFrame API: video stays visible, plays next on end) ── */
 let yt = null, ytQ = [], ytI = 0;
 const loadYT = () => window.YT && YT.Player ? Promise.resolve() : new Promise(r => { window.onYouTubeIframeAPIReady = r; const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); });
 async function play(list, i) {
   if (!list || !list[i]) return;
-  ytQ = list; ytI = i; renderBanner();
+  ytQ = list; ytI = i; renderBanner(); $("lsh").classList.remove("up");
   $("psh").classList.add("open");
   const s = ytQ[ytI];
-  $("pT").textContent = s.title; $("pA").textContent = s.artist + " · " + fmt(s.views) + " streams";
+  $("pT").textContent = s.title; $("pA").innerHTML = `<a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a> · ${fmt(s.views)} streams`;
   $("pQ").innerHTML = rows(ytQ.slice(ytI + 1, ytI + 16).map(x => x), "q0");
   LISTS.q0 = ytQ.slice(ytI + 1, ytI + 16);
   await loadYT();
@@ -454,13 +647,17 @@ const tab = t => { document.querySelectorAll(".tab").forEach(b => b.classList.to
 document.addEventListener("click", e => {
   const g = s => e.target.closest(s);
   if (g(".tab")) return tab(g(".tab").dataset.t);
+  if (g("[data-an]")) return openByName(g("[data-an]").dataset.an);
+  if (g("[data-f]")) return toggleFollow();
+  if (g("[data-sh]")) return shareArtist();
+  if (g("[data-gen]")) { chip = g("[data-gen]").dataset.gen; renderTR(); return tab("tr"); }
   if (g("[data-go]")) return tab(g("[data-go]").dataset.go);
   if (g("[data-chip]")) { chip = g("[data-chip]").dataset.chip; return renderTR(); }
   if (g("[data-close]")) return $(g("[data-close]").dataset.close).classList.remove("open");
   if (g("[data-bx]")) return renderBanner();
   if (g("[data-b]")) return bannerPlay(+g("[data-b]").dataset.b);
   if (g("[data-p]")) return openPL(+g("[data-p]").dataset.p);
-  if (g("[data-a]")) return openArtist(+g("[data-a]").dataset.a);
+  if (g("[data-a]")) return openArtist(ARTISTS[+g("[data-a]").dataset.a]);
   if (g("[data-l]")) { const el = g("[data-l]"); return play(LISTS[el.dataset.l], +el.dataset.i); }
 });
 
@@ -489,17 +686,17 @@ async function loadAd() {
 $("adDismiss").onclick = closeAd;
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeAd(); setSidebar(false); } });
 
-/* ── profile photo (one read per session) ── */
+/* ── profile photo: the picture uploaded in settings (one read per session) ── */
 async function loadAvatar(user) {
-  let url = user.photoURL || sessionStorage.getItem("m4_pp") || "";
+  let url = sessionStorage.getItem("m4_pp") || "";
   if (!url) { try { url = ((await getDoc(doc(db, "users", user.uid))).data() || {}).profilePic || ""; if (url) sessionStorage.setItem("m4_pp", url); } catch (e) {} }
   if (url) { const i = $("avImg"); i.src = url; i.className = ""; }
 }
 
 /* ── auth + analytics record ── */
 onAuthStateChanged(auth, async user => {
-  if (!user) { location.href = "login.html"; return; }
-  load(); loadAd(); loadAvatar(user);
+  if (!user) { try { if (/[?&]artist=/.test(location.search)) localStorage.setItem("m4_next", location.href); } catch (e) {} location.href = "login.html"; return; }
+  load().then(openDeep); loadAd(); loadAvatar(user);
   try {
     const aRef = doc(db, "analytics", user.uid);
     if ((await getDoc(aRef)).exists()) return;
