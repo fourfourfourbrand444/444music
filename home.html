@@ -180,6 +180,10 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .shb{display:flex;gap:8px;margin-top:12px}
 .shb button{flex:1;height:44px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:700}.shb .pri{background:var(--acc);color:#000}
 .shl{text-align:center;color:var(--t2);padding:60px 10px;font-size:14px;word-break:break-all}
+.shc.ld .shb{display:none}
+.shw{aspect-ratio:4/5;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
+.spin{width:42px;height:42px;border:4px solid var(--fill);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -261,7 +265,7 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
   <button type="button" class="ad-dismiss" id="adDismiss">Dismiss</button>
 </div>
 
-<div class="shm" id="shm"><div class="shc"><div id="shBody"></div><div class="shb"><button class="pri" id="shGo">Share</button><button id="shCopy">Copy link</button><button id="shSave">Save</button></div></div></div>
+<div class="shm" id="shm"><div class="shc ld" id="shc"><div id="shBody"></div><div class="shb"><button class="pri" id="shGo">Share</button><button id="shCopy">Copy link</button><button id="shSave">Save</button></div></div></div>
 
 <div class="al-ov" id="alOv">
   <div class="al" role="alertdialog" aria-modal="true"><div class="al-body"><h3 id="alTitle"></h3><p id="alMsg"></p></div><button type="button" id="alOk">OK</button></div>
@@ -270,7 +274,7 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp, getCountFromServer, documentId } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyBzUD7avh7vJfeSMRl2o9F09_qd-pl0dSg",
@@ -344,7 +348,7 @@ function buildArtists() {
   return [...m.values()].map(a => { a.songs = byViews(a.songs); return a; })
     .sort((a, b) => b.plays - a.plays);
 }
-const avatar = (a, big) => `<div class="avl ${big ? "big" : ""}">${a.photo ? `<img loading="lazy" decoding="async" src="${esc(a.photo)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-user"></i></div>`;
+const avatar = (a, big) => `<div class="avl ${big ? "big" : ""}" data-ak="${esc(akey(a.name))}">${a.photo ? `<img loading="lazy" decoding="async" src="${esc(thumb(a.photo, big ? 480 : 240))}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-user"></i></div>`;
 const artistRow = (a, i) => `<div class="r" data-a="${i}"><div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>${avatar(a)}<div class="ri"><b>${esc(a.name)}</b><span>${fmt(a.plays)} streams · ${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}</span></div><i class="fa-solid fa-chevron-right" style="color:var(--t3);font-size:13px"></i></div>`;
 function artistPager(list, per) {
   let h = "";
@@ -367,7 +371,7 @@ function bannerPlay(i) {
 
 /* ── pages ── */
 function renderFY() {
-  AL = buildArtists(); ARTISTS = AL.slice(0, 12);
+  AL = buildArtists(); ARTISTS = AL.slice(0, 12); AL.forEach(a => { const u = PH[akey(a.name)]; if (u) a.photo = u; });
   const sec = (t, inner, more) => `<div class="sec"><div class="sh-h"><h2>${esc(t)}</h2>${more ? `<button class="more" data-go="tr">More <i class="fa-solid fa-chevron-right"></i></button>` : ""}</div>${inner}</div>`;
   const hs = inner => `<div class="hs">${inner}</div>`;
 
@@ -392,7 +396,7 @@ function renderFY() {
     moreShelves(sec, hs, GN);
   const seen = new Set();
   BN = shuf([...shuf(TOP.slice(0, 12)).slice(0, 3), ...shuf(NEW.slice(0, 12)).slice(0, 3)]).filter(s => !seen.has(s.videoId) && seen.add(s.videoId)).slice(0, 5);
-  renderBanner();
+  renderBanner(); paintPhotos(); hydratePhotos();
 }
 // extra Spotify-style shelves so the home feed scrolls longer
 function moreShelves(sec, hs, GN) {
@@ -475,7 +479,7 @@ async function toggleFollow() {
 const sameArtist = (s, k) => (s.artist || "").trim().toLowerCase() === k;
 function mkArtist(list) {
   const songs = byViews(list); if (!songs.length) return null;
-  return { name: songs[0].artist.trim(), photo: (songs.find(s => s.artistPhoto) || {}).artistPhoto || "", plays: songs.reduce((x, s) => x + (s.views || 0), 0), songs };
+  return { name: songs[0].artist.trim(), photo: PH[akey(songs[0].artist)] || (songs.find(s => s.artistPhoto) || {}).artistPhoto || "", plays: songs.reduce((x, s) => x + (s.views || 0), 0), songs };
 }
 function artistFor(name) {
   const k = name.trim().toLowerCase();
@@ -516,7 +520,7 @@ async function openArtist(a) {
   renderArtist(a);
   $("lsh").classList.toggle("up", $("psh").classList.contains("open"));
   $("lsh").classList.add("open"); $("lsh").scrollTop = 0;
-  loadFollow(a);
+  loadFollow(a); ensurePhoto(a).then(() => prepCard(a)).catch(() => {});
   // the home list only holds the latest songs, so ask the backend for more by this artist
   try {
     const r = await api("top", a.name), k = a.name.toLowerCase();
@@ -525,19 +529,59 @@ async function openArtist(a) {
     mine.forEach(s => m.set(s.videoId, s));
     let ch = m.size > a.songs.length;
     if (!a.photo) { const w = mine.find(s => s.artistPhoto); if (w) { a.photo = w.artistPhoto; ch = true; } }
-    if (ch && curArtist === a) { a.songs = byViews([...m.values()]); renderArtist(a); }
+    if (ch && curArtist === a) { a.songs = byViews([...m.values()]); renderArtist(a); prepCard(a).catch(() => {}); }
   } catch (e) {}
+}
+
+/* ── artist profile photos: artistProfiles/{key} is written from Settings when an artist uploads a picture ── */
+const thumb = (u, w, f) => (/res\.cloudinary\.com\/[^ ]*\/upload\//.test(u || "") && !/\/upload\/[^/]*(w_|c_)/.test(u)) ? u.replace("/upload/", "/upload/c_fill,w_" + w + ",h_" + w + ",q_auto,f_" + (f || "auto") + "/") : u;
+let PH = {};
+try { const c = JSON.parse(sessionStorage.getItem("m4_ph")); if (c && Date.now() - c.t < 6e5) PH = c.m; } catch (e) {}
+const savePH = () => { try { sessionStorage.setItem("m4_ph", JSON.stringify({ t: Date.now(), m: PH })); } catch (e) {} };
+function paintPhotos() {
+  document.querySelectorAll(".avl[data-ak]").forEach(el => {
+    const u = PH[el.dataset.ak]; if (!u) return;
+    const src = thumb(u, el.classList.contains("big") ? 480 : 240);
+    let im = el.querySelector("img");
+    if (!im) { im = document.createElement("img"); im.decoding = "async"; im.alt = ""; im.onerror = () => im.remove(); el.prepend(im); }
+    if (im.getAttribute("src") !== src) im.src = src;
+  });
+}
+async function hydratePhotos() {
+  const keys = [...new Set(AL.map(a => akey(a.name)))].filter(k => !(k in PH)), jobs = [];
+  for (let i = 0; i < keys.length; i += 10) {
+    const ch = keys.slice(i, i + 10);
+    jobs.push(getDocs(query(collection(db, "artistProfiles"), where(documentId(), "in", ch))).then(snap => { ch.forEach(k => PH[k] = ""); snap.forEach(d => PH[d.id] = d.data().photo || ""); }).catch(() => {}));
+  }
+  await Promise.all(jobs);
+  savePH();
+  AL.forEach(a => { const u = PH[akey(a.name)]; if (u) a.photo = u; });
+  paintPhotos();
+}
+async function ensurePhoto(a) {
+  const k = akey(a.name);
+  if (!(k in PH)) { try { const d = await getDoc(doc(db, "artistProfiles", k)); PH[k] = d.exists() ? (d.data().photo || "") : ""; savePH(); } catch (e) {} }
+  if (PH[k]) a.photo = PH[k];
+  paintPhotos();
 }
 
 /* ── share card (canvas) ── */
 const shareUrl = a => location.origin + location.pathname + "?artist=" + encodeURIComponent(a.name);
-const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); setTimeout(() => r(null), 7000); i.src = src; });
+let logoP = null;
+const LOGO = () => logoP || (logoP = loadImg("https://www.444musicdistro.com/black.png").then(lg => {
+  if (!lg) return null;
+  const h = 44, w = Math.round(lg.width * h / lg.height), t = document.createElement("canvas"); t.width = w; t.height = h;
+  const q = t.getContext("2d"); q.drawImage(lg, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = "#fff"; q.fillRect(0, 0, w, h);
+  return t;
+}));
+LOGO();
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function spark(c, x, y, rx, ry) { c.beginPath(); c.moveTo(x, y - ry); c.quadraticCurveTo(x, y, x + rx, y); c.quadraticCurveTo(x, y, x, y + ry); c.quadraticCurveTo(x, y, x - rx, y); c.quadraticCurveTo(x, y, x, y - ry); c.closePath(); }
 async function makeCard(a) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d"), F = '"SF Pro Display","Inter",-apple-system,"Helvetica Neue",Arial,sans-serif';
-  const [ph, lg] = await Promise.all([loadImg(a.photo), loadImg("https://www.444musicdistro.com/black.png")]);
+  const [ph, lg] = await Promise.all([loadImg(thumb(a.photo, 1000, "jpg")), LOGO()]);
   const bg = c.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#000"); bg.addColorStop(.55, "#04010d"); bg.addColorStop(1, "#3417ff");
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
@@ -573,30 +617,43 @@ async function makeCard(a) {
   c.fillStyle = "#a43cd6"; spark(c, 205, 520, 190, 165); c.fill();
   c.fillStyle = "#fff"; c.font = "800 38px " + F; c.fillText("ARTIST", 205, 532);
   c.fillStyle = "#a43cd6"; spark(c, 930, 1150, 80, 80); c.fill();
-  if (lg) {
-    const h = 44, w = lg.width * h / lg.height, t = document.createElement("canvas"); t.width = w; t.height = h;
-    const q = t.getContext("2d"); q.drawImage(lg, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = "#fff"; q.fillRect(0, 0, w, h);
-    c.drawImage(t, (W - w) / 2, 1280);
-  } else { c.fillStyle = "#fff"; c.font = "800 36px " + F; c.fillText("444MUSIC", cx, 1318); }
-  return new Promise(r => cv.toBlob(r, "image/png"));
+  if (lg) c.drawImage(lg, (W - lg.width) / 2, 1280);
+  else { c.fillStyle = "#fff"; c.font = "800 36px " + F; c.fillText("444MUSIC", cx, 1318); }
+  return new Promise(r => cv.toBlob(r, "image/jpeg", .92));
 }
-let shBlob = null, shA = null;
+// cards are built in the background as soon as an artist page opens, so Share is instant
+const CARDS = new Map();
+function prepCard(a) {
+  const key = a.name + "|" + (a.photo || "");
+  let p = CARDS.get(key);
+  if (!p) {
+    p = makeCard(a).then(b => { if (!b) throw 0; return { b, u: URL.createObjectURL(b) }; });
+    p.catch(() => CARDS.delete(key));
+    CARDS.set(key, p);
+  }
+  return p;
+}
+let shA = null, shR = null;
 async function shareArtist() {
   const a = curArtist; if (!a) return;
-  shA = a; shBlob = null;
-  $("shBody").innerHTML = `<div class="shl">Creating your card…</div>`; $("shm").classList.add("open");
-  try {
-    shBlob = await makeCard(a);
-    if (shA === a && shBlob) $("shBody").innerHTML = `<img alt="" src="${URL.createObjectURL(shBlob)}">`;
-  } catch (e) { if (shA === a) $("shBody").innerHTML = `<div class="shl">${esc(shareUrl(a))}</div>`; }
+  shA = a; shR = null;
+  $("shc").classList.add("ld");
+  $("shBody").innerHTML = `<div class="shw"><div class="spin"></div><span>Creating your card…</span></div>`;
+  $("shm").classList.add("open");
+  let r = null;
+  try { r = await prepCard(a); } catch (e) {}
+  if (shA !== a) return;
+  shR = r;
+  $("shBody").innerHTML = r ? `<img alt="" src="${r.u}">` : `<div class="shl">${esc(shareUrl(a))}</div>`;
+  $("shc").classList.remove("ld");
 }
-$("shm").onclick = e => { if (e.target === $("shm")) $("shm").classList.remove("open"); };
+$("shm").onclick = e => { if (e.target === $("shm")) { $("shm").classList.remove("open"); shA = null; } };
 $("shGo").onclick = async () => {
   const a = shA; if (!a) return;
   const url = shareUrl(a), msg = "Follow " + a.name + " on 444Music";
   try {
-    if (shBlob) {
-      const f = new File([shBlob], "444music-artist.png", { type: "image/png" });
+    if (shR) {
+      const f = new File([shR.b], "444music-artist.jpg", { type: "image/jpeg" });
       if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: msg + "\n" + url });
     }
     if (navigator.share) return await navigator.share({ title: a.name, text: msg, url });
@@ -609,8 +666,8 @@ $("shCopy").onclick = async () => {
   $("shCopy").textContent = "Copied"; setTimeout(() => $("shCopy").textContent = "Copy link", 1500);
 };
 $("shSave").onclick = () => {
-  if (!shBlob) return;
-  const l = document.createElement("a"); l.href = URL.createObjectURL(shBlob); l.download = "444music-artist.png"; l.click();
+  if (!shR) return;
+  const l = document.createElement("a"); l.href = shR.u; l.download = "444music-artist.jpg"; l.click();
 };
 
 /* ── player (YouTube IFrame API: video stays visible, plays next on end) ── */
@@ -686,11 +743,21 @@ async function loadAd() {
 $("adDismiss").onclick = closeAd;
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeAd(); setSidebar(false); } });
 
-/* ── profile photo: the picture uploaded in settings (one read per session) ── */
+/* ── profile photo: always read fresh from the account, so a new upload shows right away ── */
 async function loadAvatar(user) {
-  let url = sessionStorage.getItem("m4_pp") || "";
-  if (!url) { try { url = ((await getDoc(doc(db, "users", user.uid))).data() || {}).profilePic || ""; if (url) sessionStorage.setItem("m4_pp", url); } catch (e) {} }
-  if (url) { const i = $("avImg"); i.src = url; i.className = ""; }
+  try { const c = sessionStorage.getItem("m4_pp"); if (c) { const i = $("avImg"); i.src = thumb(c, 120); i.className = ""; } } catch (e) {}
+  let d = {};
+  try { d = (await getDoc(doc(db, "users", user.uid))).data() || {}; } catch (e) {}
+  const url = d.profilePic || "";
+  try { if (url) sessionStorage.setItem("m4_pp", url); else sessionStorage.removeItem("m4_pp"); } catch (e) {}
+  const i = $("avImg");
+  if (url) { i.src = thumb(url, 120); i.className = ""; } else { i.src = "https://www.444musicdistro.com/black.png"; i.className = "lg"; }
+  const nm = (d.name || "").trim();
+  if (nm) {
+    const k = akey(nm);
+    PH[k] = url; savePH(); paintPhotos();
+    if (url) setDoc(doc(db, "artistProfiles", k), { name: nm, photo: url, uid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+  }
 }
 
 /* ── auth + analytics record ── */
