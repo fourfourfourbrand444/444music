@@ -25,7 +25,7 @@
   button,input { font-family:inherit; }
   :focus-visible { outline:2px solid var(--white-70); outline-offset:2px; }
 
-  .shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+  .shell { min-height:100vh; }
 
   /* SIDEBAR */
   .sidebar { background:var(--black-1); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:28px 0 18px; position:sticky; top:0; height:100vh; overflow-y:auto; }
@@ -44,7 +44,7 @@
 
   /* MAIN */
   .main { min-width:0; display:flex; flex-direction:column; }
-  .topbar { display:none; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); background:rgba(0,0,0,.85); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); background:rgba(0,0,0,.85); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; }
   .hamburger { background:none; border:none; color:var(--white); font-size:20px; cursor:pointer; }
   .page-title { font-family:var(--font-display); font-weight:700; font-size:18px; }
 
@@ -52,7 +52,8 @@
     radial-gradient(120% 140% at 85% 0%, rgba(255,255,255,.16) 0%, transparent 55%),
     radial-gradient(90% 120% at 10% 100%, rgba(255,255,255,.07) 0%, transparent 60%),
     linear-gradient(135deg,#1c1c1c 0%,#0a0a0a 55%,#222 100%); border-bottom:1px solid var(--border); }
-  .wrap { max-width:860px; width:100%; padding:0 32px 48px; }
+  .wrap { max-width:860px; width:100%; margin:0 auto; padding:0 32px 48px; }
+  .back { display:flex; align-items:center; gap:8px; color:var(--white); text-decoration:none; font-weight:700; font-size:15px; }
   .head { display:flex; align-items:flex-end; gap:20px; margin-top:-48px; flex-wrap:wrap; }
   .avatar-wrap { position:relative; flex-shrink:0; }
   .avatar-wrap img { width:96px; height:96px; border-radius:50%; object-fit:cover; border:4px solid var(--black); background:var(--black-3); display:block; }
@@ -142,37 +143,14 @@
 </head>
 <body>
 
-<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
-
 <div class="shell">
-
-  <!-- SIDEBAR -->
-  <aside class="sidebar" id="sidebar">
-    <div class="logo-area"><span class="logo-text">444MUSIC</span></div>
-
-    <a class="nav-link" href="index.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
-    <a class="nav-link" href="insights.html"><i class="fa-solid fa-chart-simple"></i><span>Analytics</span></a>
-    <a class="nav-link" href="pricing.html"><i class="fa-solid fa-circle-up"></i><span>Upload Release</span></a>
-    <a class="nav-link" href="wey.html"><i class="fa-solid fa-compact-disc"></i><span>Releases</span></a>
-    <a class="nav-link" href="ear.html"><i class="fa-solid fa-wallet"></i><span>Earnings</span></a>
-    <a class="nav-link" href="tools.html"><i class="fa-solid fa-sliders"></i><span>Tools</span></a>
-    <a class="nav-link" href="support.html"><i class="fa-solid fa-circle-question"></i><span>Support</span></a>
-
-    <div class="sidebar-user">
-      <img id="sideAvatar" src="https://i.imgur.com/2DhmtJ4.png" alt="">
-      <div class="su-text">
-        <div class="su-name" id="sideName">Artist</div>
-        <div class="su-email" id="sideEmail"></div>
-      </div>
-      <button class="logout-btn" id="logoutBtn" title="Sign out" aria-label="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
-    </div>
-  </aside>
 
   <!-- MAIN -->
   <div class="main">
     <header class="topbar">
-      <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+      <a class="back" href="index.html"><i class="fa-solid fa-chevron-left"></i><span>Back</span></a>
       <span class="page-title">Settings</span>
+      <button class="logout-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">Sign out</button>
     </header>
 
     <div class="banner"></div>
@@ -424,11 +402,6 @@ function showTab(name) {
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
 showTab(location.hash.slice(1) || "profile");
 
-window.toggleSidebar = function () {
-  $("sidebar").classList.toggle("open");
-  $("overlay").classList.toggle("open");
-};
-
 /* ── show / hide password ── */
 document.querySelectorAll(".eye").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -451,14 +424,11 @@ onAuthStateChanged(auth, async (user) => {
   const name = data.name || "Artist";
 
   $("headName").textContent  = name;
-  $("sideName").textContent  = name;
   $("nameInput").value       = data.name || "";
   $("headEmail").textContent = user.email || "";
-  $("sideEmail").textContent = user.email || "";
   $("curEmail").value        = user.email || "";
   if (data.profilePic) {
     $("profilePic").src = data.profilePic;
-    $("sideAvatar").src = data.profilePic;
   }
   curName = (data.name || "").trim();
   curPic  = data.profilePic || "";
@@ -494,7 +464,6 @@ $("saveNameBtn").addEventListener("click", async () => {
   try {
     await updateDoc(doc(db, "users", user.uid), { name: newName });
     $("headName").textContent = newName;
-    $("sideName").textContent = newName;
     curName = newName;
     publishProfile(user);
     say("nameMsg", "Saved.", "success");
@@ -511,7 +480,7 @@ $("uploadPic").addEventListener("change", async function () {
   const user = auth.currentUser;
   if (!file || !user) return;
   const reader = new FileReader();
-  reader.onload = (e) => { $("profilePic").src = e.target.result; $("sideAvatar").src = e.target.result; };
+  reader.onload = (e) => { $("profilePic").src = e.target.result; };
   reader.readAsDataURL(file);
   $("picUploading").classList.add("show");
   try {
@@ -526,7 +495,6 @@ $("uploadPic").addEventListener("change", async function () {
     cachePic(url);
     publishProfile(user);
     $("profilePic").src = url;
-    $("sideAvatar").src = url;
   } catch (err) {
     alert("Couldn't update your profile picture. Please try again.");
   } finally {
