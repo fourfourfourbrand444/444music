@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>444Music Distribution</title>
 <link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="preconnect" href="https://res.cloudinary.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"></noscript>
 <style>
 :root{--black:#000;--s1:#1c1c1e;--s2:#2c2c2e;--s3:#3a3a3c;--fill:rgba(120,120,128,.24);--sep:rgba(84,84,88,.55);--white:#fff;--t2:rgba(235,235,245,.6);--t3:rgba(235,235,245,.32);--acc:#ffd60a;--rose:#ff453a;--ease:cubic-bezier(.32,.72,0,1);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Roboto,Arial,sans-serif}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -181,7 +185,7 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .shb button{flex:1;height:44px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:700}.shb .pri{background:var(--acc);color:#000}
 .shl{text-align:center;color:var(--t2);padding:60px 10px;font-size:14px;word-break:break-all}
 .shc.ld .shb{display:none}
-.shw{aspect-ratio:4/5;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
+.shw{aspect-ratio:9/16;max-height:64svh;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
 .spin{width:42px;height:42px;border:4px solid var(--fill);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -291,7 +295,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n || 0).replace(/\B(?=(\d{3})+$)/g, ",");
 const shuf = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const byViews = l => [...l].sort((a, b) => (b.views || 0) - (a.views || 0));
-const cover = s => `<div class="cv">${s.artwork ? `<img loading="lazy" decoding="async" src="${esc(s.artwork)}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-music"></i></div>`;
+const cover = (s, w) => `<div class="cv">${s.artwork ? `<img loading="lazy" decoding="async" src="${esc(thumb(s.artwork, w || 240))}"${dor(s.artwork, w || 240)} alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-music"></i></div>`;
 
 const BAD = new Set(JSON.parse(sessionStorage.getItem("m4_bad") || "[]"));
 let AL = [], TOP = [], NEW = [], ALL = [], BN = [], LISTS = {}, PL = [], ARTISTS = [], chip = "hot", bt = null, curArtist = null;
@@ -300,19 +304,19 @@ const PAL = shuf([["#ff5f6d", "#7a1630"], ["#4776e6", "#14246b"], ["#f7971e", "#
 /* ── data (cached per session to keep calls low) ── */
 async function api(sort, q) {
   const key = "m4_" + sort;
-  if (!q) { try { const c = JSON.parse(sessionStorage.getItem(key)); if (Date.now() - c.t < 18e4) return c.s.filter(x => !BAD.has(x.videoId)); } catch (e) {} }
+  if (!q) { try { const c = JSON.parse(localStorage.getItem(key)); if (Date.now() - c.t < 6e5) return c.s.filter(x => !BAD.has(x.videoId)); } catch (e) {} }
   const go = async f => fetch(API + "?" + new URLSearchParams({ sort, limit: q ? 30 : 50, ...(q ? { q } : {}) }), { headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken(f) } });
   let r = await go(false);
   if (r.status === 401) r = await go(true);
   if (!r.ok) throw new Error("api");
   const s = ((await r.json()).songs || []).filter(x => x.videoId && (x.title || "").trim() && (x.artist || "").trim() && !BAD.has(x.videoId));
-  if (!q) try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), s })); } catch (e) {}
+  if (!q) try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), s })); } catch (e) {}
   return s;
 }
 
 /* ── song rows ── */
 const reg = (k, l) => (LISTS[k] = l, k);
-const row = (s, key, i, ranked) => `<div class="r" data-l="${key}" data-i="${i}">${ranked ? `<div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>` : ""}${cover(s)}<div class="ri"><b>${esc(s.title)}</b><span><i class="fa-solid fa-chart-simple"></i><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a> · ${fmt(s.views)} streams</span></div><div class="pb"><i class="fa-solid fa-play"></i></div></div>`;
+const row = (s, key, i, ranked) => `<div class="r" data-l="${key}" data-i="${i}">${ranked ? `<div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>` : ""}${cover(s, 120)}<div class="ri"><b>${esc(s.title)}</b><span><i class="fa-solid fa-chart-simple"></i><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a> · ${fmt(s.views)} streams</span></div><div class="pb"><i class="fa-solid fa-play"></i></div></div>`;
 function rows(list, key, ranked) {
   reg(key, list);
   return list.map((s, i) => row(s, key, i, ranked)).join("");
@@ -328,11 +332,11 @@ function pager(list, key, per, ranked) {
 }
 
 /* ── cards ── */
-const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s)}<b>${esc(s.title)}</b><span><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></span></div>`;
+const songCard = (s, i, key) => `<div class="sc" data-l="${key}" data-i="${i}">${cover(s, 260)}<b>${esc(s.title)}</b><span><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></span></div>`;
 const names = l => [...new Set(l.map(s => s.artist))].slice(0, 3).join(", ");
 const flCard = (p, i, k) => {
   const c = PAL[k % PAL.length], s = shuf(p.songs.filter(x => x.artistPhoto || x.artwork))[0] || {}, im = s.artistPhoto || s.artwork || "";
-  return `<div class="pc fl" data-p="${i}"><div class="fc" style="--g1:${c[0]};--g2:${c[1]}">${im ? `<img class="fbg" loading="lazy" src="${esc(im)}" alt="" onerror="this.remove()">` : ""}<img class="flogo" src="https://www.444musicdistro.com/black.png" alt=""><div class="ft"><h4>${esc(p.t)}</h4><p>${esc(names(p.songs))}</p></div></div><span>${p.songs.length} songs</span></div>`;
+  return `<div class="pc fl" data-p="${i}"><div class="fc" style="--g1:${c[0]};--g2:${c[1]}">${im ? `<img class="fbg" loading="lazy" src="${esc(thumb(im, 340))}"${dor(im, 340)} alt="" onerror="this.remove()">` : ""}<img class="flogo" src="https://www.444musicdistro.com/black.png" alt=""><div class="ft"><h4>${esc(p.t)}</h4><p>${esc(names(p.songs))}</p></div></div><span>${p.songs.length} songs</span></div>`;
 };
 
 /* ── artists (profile photo only, never song artwork) ── */
@@ -348,7 +352,7 @@ function buildArtists() {
   return [...m.values()].map(a => { a.songs = byViews(a.songs); return a; })
     .sort((a, b) => b.plays - a.plays);
 }
-const avatar = (a, big) => `<div class="avl ${big ? "big" : ""}" data-ak="${esc(akey(a.name))}">${a.photo ? `<img loading="lazy" decoding="async" src="${esc(thumb(a.photo, big ? 480 : 240))}" alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-user"></i></div>`;
+const avatar = (a, big) => `<div class="avl ${big ? "big" : ""}" data-ak="${esc(akey(a.name))}">${a.photo ? `<img loading="lazy" decoding="async" src="${esc(thumb(a.photo, big ? 480 : 240))}"${dor(a.photo, big ? 480 : 240)} alt="" onerror="this.remove()">` : ""}<i class="fa-solid fa-user"></i></div>`;
 const artistRow = (a, i) => `<div class="r" data-a="${i}"><div class="rk ${i < 3 ? "top" : ""}">${i + 1}</div>${avatar(a)}<div class="ri"><b>${esc(a.name)}</b><span>${fmt(a.plays)} streams · ${a.songs.length} ${a.songs.length === 1 ? "song" : "songs"}</span></div><i class="fa-solid fa-chevron-right" style="color:var(--t3);font-size:13px"></i></div>`;
 function artistPager(list, per) {
   let h = "";
@@ -359,7 +363,7 @@ function artistPager(list, per) {
 /* ── banner ── */
 function renderBanner() {
   clearInterval(bt);
-  $("track").innerHTML = BN.map((s, i) => { const img = esc(s.artistPhoto || s.artwork || ""); const c = PAL[i % PAL.length]; return `<div class="sl" style="--g1:${c[0]};--g2:${c[1]}">${img ? `<img class="bcov" decoding="async" src="${img}" alt="">` : ""}<div class="shade"></div><div class="btxt"><small>${TOP.slice(0, 12).some(x => x.videoId === s.videoId) ? "Trending on 444Music" : "New release"}</small><h3>${esc(s.title)}</h3><p><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></p><button class="bplay" data-b="${i}"><i class="fa-solid fa-play"></i>Play</button></div></div>`; }).join("");
+  $("track").innerHTML = BN.map((s, i) => { const raw = s.artistPhoto || s.artwork || "", img = esc(thumb(raw, 600)); const c = PAL[i % PAL.length]; return `<div class="sl" style="--g1:${c[0]};--g2:${c[1]}">${img ? `<img class="bcov" decoding="async" fetchpriority="${i ? "low" : "high"}" src="${img}"${dor(raw, 600)} alt="">` : ""}<div class="shade"></div><div class="btxt"><small>${TOP.slice(0, 12).some(x => x.videoId === s.videoId) ? "Trending on 444Music" : "New release"}</small><h3>${esc(s.title)}</h3><p><a class="lk" data-an="${esc(s.artist)}">${esc(s.artist)}</a></p><button class="bplay" data-b="${i}"><i class="fa-solid fa-play"></i>Play</button></div></div>`; }).join("");
   $("dots").innerHTML = BN.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
   if (BN.length > 1) bt = setInterval(() => { const t = $("track"); if (document.hidden) return; const b = t.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return; t.scrollTo({ left: ((Math.round(t.scrollLeft / t.clientWidth) + 1) % BN.length) * t.clientWidth, behavior: "smooth" }); }, 5000);
 }
@@ -426,21 +430,27 @@ function skeleton() {
   $("track").innerHTML = `<div class="sl sk"></div>`;
   $("fyBody").innerHTML = `<div class="sec"><div class="hs">${"<div class='sk' style='width:280px;height:200px;flex:0 0 auto'></div>".repeat(3)}</div></div>`;
 }
+const stale = k => { try { return JSON.parse(localStorage.getItem("m4_" + k)).s.filter(x => !BAD.has(x.videoId)); } catch (e) { return null; } };
+const setAll = () => { const m = new Map(); [...TOP, ...NEW].forEach(s => m.set(s.videoId, s)); ALL = [...m.values()]; };
 async function load() {
-  skeleton();
+  const sa = stale("top"), sb = stale("new");
+  if (sa && sb && sa.length && sb.length) { TOP = sa; NEW = sb; setAll(); renderFY(); renderTR(); } else skeleton();
   try {
+    const sig = l => l.map(s => s.videoId).join();
+    const before = sig(TOP) + "|" + sig(NEW);
     [TOP, NEW] = await Promise.all([api("top"), api("new")]);
-    const m = new Map(); [...TOP, ...NEW].forEach(s => m.set(s.videoId, s)); ALL = [...m.values()];
-    renderFY(); renderTR();
+    setAll();
+    if (sig(TOP) + "|" + sig(NEW) !== before || !ALL.length) { renderFY(); renderTR(); }
   } catch (e) {
+    if (ALL.length) return;
     $("track").innerHTML = ""; $("dots").innerHTML = "";
     $("fyBody").innerHTML = `<div class="err">Could not load music. Check your connection and try again.<br><button id="retry">Try again</button></div>`;
-    $("retry").onclick = () => { try { sessionStorage.removeItem("m4_top"); sessionStorage.removeItem("m4_new"); } catch (e) {} load(); };
+    $("retry").onclick = () => { try { localStorage.removeItem("m4_top"); localStorage.removeItem("m4_new"); } catch (e) {} load(); };
   }
 }
 
 /* ── playlist sheet (genre playlist + This Is cards) ── */
-const collage = l => { const a = l.filter(s => s.artwork).slice(0, 4); return a.length >= 4 ? `<div class="col">${a.map(s => `<img loading="lazy" src="${esc(s.artwork)}" alt="">`).join("")}</div>` : a[0] ? `<img loading="lazy" src="${esc(a[0].artwork)}" alt="">` : ""; };
+const collage = l => { const a = l.filter(s => s.artwork).slice(0, 4); return a.length >= 4 ? `<div class="col">${a.map(s => `<img loading="lazy" src="${esc(thumb(s.artwork, 300))}"${dor(s.artwork, 300)} alt="">`).join("")}</div>` : a[0] ? `<img loading="lazy" src="${esc(thumb(a[0].artwork, 300))}"${dor(a[0].artwork, 300)} alt="">` : ""; };
 function openPL(i) {
   const p = PL[i]; if (!p) return;
   $("lsh").classList.remove("up");
@@ -534,7 +544,14 @@ async function openArtist(a) {
 }
 
 /* ── artist profile photos: artistProfiles/{key} is written from Settings when an artist uploads a picture ── */
-const thumb = (u, w, f) => (/res\.cloudinary\.com\/[^ ]*\/upload\//.test(u || "") && !/\/upload\/[^/]*(w_|c_)/.test(u)) ? u.replace("/upload/", "/upload/c_fill,w_" + w + ",h_" + w + ",q_auto,f_" + (f || "auto") + "/") : u;
+const thumb = (u, w, f) => {
+  u = u || "";
+  if (/res\.cloudinary\.com\/[^ ]*\/upload\//.test(u) && !/\/upload\/[^/]*(w_|c_)/.test(u)) return u.replace("/upload/", "/upload/c_fill,w_" + w + ",h_" + w + ",q_auto,f_" + (f || "auto") + "/");
+  if (w <= 400) { const m = u.match(/^(https:\/\/i\.ytimg\.com\/vi\/[^/]+\/)(?:maxresdefault|sddefault|hqdefault)\.jpg/); if (m) return m[1] + "mqdefault.jpg"; }
+  return u;
+};
+const dor = (u, w) => thumb(u, w) !== u ? ` data-o="${esc(u)}"` : "";
+document.addEventListener("error", e => { const i = e.target; if (i && i.tagName === "IMG" && i.dataset.o && i.getAttribute("src") !== i.dataset.o) { e.stopPropagation(); i.src = i.dataset.o; } }, true);
 let PH = {};
 try { const c = JSON.parse(sessionStorage.getItem("m4_ph")); if (c && Date.now() - c.t < 6e5) PH = c.m; } catch (e) {}
 const savePH = () => { try { sessionStorage.setItem("m4_ph", JSON.stringify({ t: Date.now(), m: PH })); } catch (e) {} };
@@ -544,7 +561,7 @@ function paintPhotos() {
     const src = thumb(u, el.classList.contains("big") ? 480 : 240);
     let im = el.querySelector("img");
     if (!im) { im = document.createElement("img"); im.decoding = "async"; im.alt = ""; im.onerror = () => im.remove(); el.prepend(im); }
-    if (im.getAttribute("src") !== src) im.src = src;
+    im.dataset.o = u; if (im.getAttribute("src") !== src) im.src = src;
   });
 }
 async function hydratePhotos() {
@@ -579,47 +596,67 @@ LOGO();
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function spark(c, x, y, rx, ry) { c.beginPath(); c.moveTo(x, y - ry); c.quadraticCurveTo(x, y, x + rx, y); c.quadraticCurveTo(x, y, x, y + ry); c.quadraticCurveTo(x, y, x - rx, y); c.quadraticCurveTo(x, y, x, y - ry); c.closePath(); }
 async function makeCard(a) {
-  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const c = cv.getContext("2d"), F = '"SF Pro Display","Inter",-apple-system,"Helvetica Neue",Arial,sans-serif';
-  const [ph, lg] = await Promise.all([loadImg(thumb(a.photo, 1000, "jpg")), LOGO()]);
+  const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  const F = '"Impact","Haettenschweiler","Arial Narrow Bold","SF Pro Display","Inter",Arial,sans-serif', S = '"SF Pro Display","Inter",Helvetica,Arial,sans-serif';
+  const [ph, lg] = await Promise.all([loadImg(thumb(a.photo, 700, "jpg")).then(i => i || loadImg(a.photo)), LOGO()]);
+  const plays = a.songs.reduce((x, s) => x + (s.views || 0), 0);
   const bg = c.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#000"); bg.addColorStop(.55, "#04010d"); bg.addColorStop(1, "#3417ff");
+  bg.addColorStop(0, "#1b1046"); bg.addColorStop(.5, "#2a1a6e"); bg.addColorStop(1, "#0d0726");
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  let fs = 120;
-  const hdr = w => { c.font = w + " " + fs + "px " + F; };
-  hdr(800); const a1 = c.measureText("444").width; hdr(300); const a2 = c.measureText("SPOTLIGHT").width;
-  fs = Math.min(120, fs * 900 / (a1 + a2));
-  hdr(800); const b1 = c.measureText("444").width; hdr(300); const b2 = c.measureText("SPOTLIGHT").width;
-  const x0 = (W - b1 - b2) / 2, xr = x0 + b1 + b2;
-  c.fillStyle = "#fff"; c.textAlign = "left";
-  hdr(800); c.fillText("444", x0, 175); hdr(300); c.fillText("SPOTLIGHT", x0 + b1, 175);
-  const pt = "Follow on 444Music"; c.font = "600 36px " + F;
-  const pw = c.measureText(pt).width + 80;
-  c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, xr - pw, 235, pw, 76, 38); c.stroke();
-  c.textAlign = "center"; c.fillText(pt, xr - pw / 2, 285);
-  const cx = 540, cy = 790, R = 455;
+  const glow = (x, y, r, rgb, al) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(" + rgb + "," + al + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); };
+  glow(540, 420, 780, "120,90,255", .55); glow(160, 1500, 640, "60,110,255", .35); glow(920, 1760, 540, "200,120,255", .25);
+  const star = (x, y, r) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "#fff"); g.addColorStop(.35, "#cfe0ff"); g.addColorStop(.7, "#7f8cff"); g.addColorStop(1, "#8a5cff");
+    c.save(); c.shadowColor = "rgba(150,170,255,.9)"; c.shadowBlur = r * .5; c.fillStyle = g; spark(c, x, y, r * .62, r); c.fill(); c.restore();
+  };
+  c.textAlign = "center"; c.fillStyle = "#b9a8ff"; c.font = "italic 800 62px " + S; c.fillText("ARTIST SPOTLIGHT", W / 2, 300);
+  const bx = 130, by = 400, bw = 690, bh = 1120;
+  rr(c, bx, by, bw, bh, 64); c.fillStyle = "#0a0a0d"; c.fill();
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  c.save(); rr(c, bx, by, bw, bh, 64); c.clip();
+  for (let i = 0; i < 260; i++) { c.globalAlpha = .12 + rnd() * .5; c.fillStyle = rnd() > .5 ? "#e8c27a" : "#fff"; c.fillRect(bx + rnd() * bw, by + rnd() * bh, 1 + rnd() * 2.2, 1 + rnd() * 2.2); }
+  c.restore(); c.globalAlpha = 1;
+  const sx = bx + bw + 14, sw = 120;
+  const sg = c.createLinearGradient(0, by, 0, by + bh);
+  sg.addColorStop(0, "#a999ff"); sg.addColorStop(.45, "#6f8cff"); sg.addColorStop(1, "#e9bd6c");
+  rr(c, sx, by, sw, bh, 56); c.fillStyle = sg; c.fill();
+  c.save(); c.fillStyle = "#14102e"; c.textAlign = "left"; c.translate(sx + 28, by + 80); c.rotate(Math.PI / 2);
+  c.font = "800 58px " + F; c.fillText("444MUSIC " + new Date().getFullYear(), 0, 0);
+  c.font = "700 28px " + S; c.globalAlpha = .8; c.fillText("FEATURED ARTIST", 0, -62);
+  c.restore(); c.globalAlpha = 1;
+  const cx = bx + 360, cy = by + 330, R = 255;
   const rg = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-  rg.addColorStop(0, "#fff"); rg.addColorStop(.5, "#b9a8ff"); rg.addColorStop(1, "#5b4bff");
-  c.beginPath(); c.arc(cx, cy, R + 12, 0, 7); c.fillStyle = rg; c.fill();
+  rg.addColorStop(0, "#fff"); rg.addColorStop(.5, "#8d8d96"); rg.addColorStop(1, "#f2f2f6");
+  c.beginPath(); c.arc(cx, cy, R + 10, 0, 7); c.fillStyle = rg; c.fill();
   c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
-  c.fillStyle = "#16161a"; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  c.fillStyle = "#1a1a22"; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
   if (ph) { const s = Math.max(2 * R / ph.width, 2 * R / ph.height), dw = ph.width * s, dh = ph.height * s; c.drawImage(ph, cx - dw / 2, cy - dh / 2, dw, dh); }
-  else { c.fillStyle = "#fff"; c.globalAlpha = .22; c.font = "800 300px " + F; c.fillText((a.name[0] || "?").toUpperCase(), cx, cy + 105); c.globalAlpha = 1; }
-  const sh = c.createLinearGradient(0, cy + 120, 0, cy + R);
-  sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.78)");
-  c.fillStyle = sh; c.fillRect(cx - R, cy + 120, 2 * R, R - 120);
+  else { c.fillStyle = "#fff"; c.globalAlpha = .2; c.textAlign = "center"; c.font = "800 320px " + S; c.fillText((a.name[0] || "?").toUpperCase(), cx, cy + 115); c.globalAlpha = 1; }
   c.restore();
-  c.fillStyle = "#fff"; c.textAlign = "center";
-  let nf = 84; c.font = "800 " + nf + "px " + F;
-  while (c.measureText(a.name).width > 760 && nf > 36) { nf -= 4; c.font = "800 " + nf + "px " + F; }
-  c.fillText(a.name, cx, cy + R - 150);
-  c.globalAlpha = .85; c.font = "italic 300 40px " + F; c.fillText("Artist on 444Music", cx, cy + R - 90); c.globalAlpha = 1;
-  c.fillStyle = "#a43cd6"; spark(c, 205, 520, 190, 165); c.fill();
-  c.fillStyle = "#fff"; c.font = "800 38px " + F; c.fillText("ARTIST", 205, 532);
-  c.fillStyle = "#a43cd6"; spark(c, 930, 1150, 80, 80); c.fill();
-  if (lg) c.drawImage(lg, (W - lg.width) / 2, 1280);
-  else { c.fillStyle = "#fff"; c.font = "800 36px " + F; c.fillText("444MUSIC", cx, 1318); }
-  return new Promise(r => cv.toBlob(r, "image/jpeg", .92));
+  const nx = bx + 60, mw = bw - 120;
+  c.textAlign = "left"; c.fillStyle = "#fff";
+  const fit = t => { let s = 150; c.font = "800 " + s + "px " + F; while (c.measureText(t).width > mw && s > 60) { s -= 4; c.font = "800 " + s + "px " + F; } return s; };
+  let size = fit(a.name), lines = [a.name];
+  if (c.measureText(a.name).width > mw && a.name.includes(" ")) {
+    const w = a.name.split(" "), mid = Math.ceil(w.length / 2);
+    lines = [w.slice(0, mid).join(" "), w.slice(mid).join(" ")]; size = Math.min(...lines.map(fit));
+  }
+  c.font = "800 " + size + "px " + F;
+  const y0 = lines.length === 1 ? 1150 : 1085;
+  lines.forEach((l, i) => c.fillText(l, nx, y0 + i * size * .95, mw));
+  c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = 2; c.beginPath(); c.moveTo(nx, 1265); c.lineTo(bx + bw - 60, 1265); c.stroke();
+  c.font = "700 26px " + S; c.fillStyle = "#c9c9d6"; c.fillText("STREAMS", nx, 1318); c.fillText("SONGS", nx + 300, 1318);
+  c.font = "800 84px " + F; c.fillStyle = "#fff"; c.fillText(fmt(plays), nx, 1408, 280); c.fillText(String(a.songs.length), nx + 300, 1408, 280);
+  star(118, 720, 120); star(700, 420, 92); star(850, 1480, 125);
+  [[230, 330, 34], [940, 270, 30], [120, 1180, 42], [975, 1010, 34], [300, 1650, 28], [800, 1570, 30]].forEach(s => star(s[0], s[1], s[2]));
+  c.textAlign = "center"; c.fillStyle = "#fff"; c.font = "700 40px " + S;
+  const pt = "Follow on 444Music", pw = c.measureText(pt).width + 90;
+  c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, (W - pw) / 2, 1610, pw, 84, 42); c.stroke(); c.fillText(pt, W / 2, 1664);
+  if (lg) c.drawImage(lg, (W - lg.width) / 2, 1760);
+  else { c.font = "800 36px " + S; c.fillText("444MUSIC", W / 2, 1798); }
+  return new Promise(r => cv.toBlob(r, "image/jpeg", .9));
 }
 // cards are built in the background as soon as an artist page opens, so Share is instant
 const CARDS = new Map();
