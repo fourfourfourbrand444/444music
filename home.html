@@ -190,6 +190,17 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .shw{aspect-ratio:4/5;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
 .spin{width:42px;height:42px;border:4px solid var(--fill);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.gate{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:20px}.gate.open{display:flex}
+.gc{width:100%;max-width:360px;background:var(--s1);border-radius:26px;padding:28px 22px;text-align:center}
+.gp{position:relative;width:132px;height:132px;border-radius:50%;margin:0 auto 18px;overflow:hidden;background:linear-gradient(135deg,var(--s2),var(--s3));display:grid;place-items:center;color:var(--t3);font-size:46px}
+.gp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gp.ld img{opacity:.5}
+.gp.ld::after{content:"";position:absolute;inset:0;margin:auto;width:40px;height:40px;border:4px solid rgba(255,255,255,.25);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
+.gc h2{font-size:22px;font-weight:700;letter-spacing:-.03em}
+.gc p{color:var(--t2);font-size:14.5px;line-height:1.45;margin:8px 0 20px}
+.gbtn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:999px;background:var(--acc);color:#000;font-size:16px;font-weight:700;cursor:pointer}
+.gbtn.dis{opacity:.5;pointer-events:none}
+.gm{min-height:20px;margin-top:12px;font-size:13.5px;color:var(--rose)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -270,6 +281,8 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
   <div class="ad-card"><a href="#" target="_blank" rel="noopener noreferrer" id="adLink"><img id="adImage" src="" alt="Sponsored"></a></div>
   <button type="button" class="ad-dismiss" id="adDismiss">Dismiss</button>
 </div>
+
+<div class="gate" id="gate"><div class="gc"><div class="gp" id="gPrev"><i class="fa-solid fa-user"></i></div><h2>Add your profile picture</h2><p>Before you start browsing, add a photo so artists and fans can recognise you on 444Music.</p><label class="gbtn" for="gFile" id="gBtn">Choose photo</label><input type="file" id="gFile" accept="image/*" hidden><div class="gm" id="gMsg"></div></div></div>
 
 <div class="shm" id="shm"><div class="shc ld" id="shc"><div id="shBody"></div><div class="shb"><button class="pri" id="shGo">Share</button><button id="shCopy">Copy link</button><button id="shSave">Save</button></div></div></div>
 
@@ -810,11 +823,41 @@ async function loadAd() {
 $("adDismiss").onclick = closeAd;
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeAd(); setSidebar(false); } });
 
+/* ── profile picture gate: nobody browses without a profile photo ── */
+const CLOUD = "dlbgqtvqg", PRESET = "glmamp2y";
+function showGate(user, d) {
+  $("gate").classList.add("open"); document.body.style.overflow = "hidden";
+  const msg = s => { $("gMsg").textContent = s || ""; };
+  $("gFile").onchange = async function () {
+    const f = this.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) return msg("Please choose an image file.");
+    if (f.size > 10 * 1024 * 1024) return msg("That photo is too large. Choose one under 10 MB.");
+    msg(""); $("gBtn").classList.add("dis"); $("gPrev").classList.add("ld");
+    const rd = new FileReader(); rd.onload = e => { $("gPrev").insertAdjacentHTML("afterbegin", `<img alt="" src="${e.target.result}">`); }; rd.readAsDataURL(f);
+    try {
+      const fd = new FormData(); fd.append("file", f); fd.append("upload_preset", PRESET);
+      const r = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD + "/image/upload", { method: "POST", body: fd });
+      if (!r.ok) throw new Error("upload");
+      const url = (await r.json()).secure_url;
+      await setDoc(doc(db, "users", user.uid), { profilePic: url }, { merge: true });
+      try { sessionStorage.setItem("m4_pp", url); } catch (e) {}
+      const nm = (d.name || "").trim();
+      if (nm) { const k = akey(nm); PH[k] = url; savePH(); setDoc(doc(db, "artistProfiles", k), { name: nm, photo: url, uid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {}); paintPhotos(); }
+      const i = $("avImg"); i.src = thumb(url, 120); i.className = "";
+      $("gate").classList.remove("open"); document.body.style.overflow = "";
+    } catch (e) {
+      $("gPrev").innerHTML = `<i class="fa-solid fa-user"></i>`;
+      msg("Upload failed. Check your connection and try again.");
+    }
+    $("gBtn").classList.remove("dis"); $("gPrev").classList.remove("ld"); this.value = "";
+  };
+}
+
 /* ── profile photo: always read fresh from the account, so a new upload shows right away ── */
 async function loadAvatar(user) {
   try { const c = sessionStorage.getItem("m4_pp"); if (c) { const i = $("avImg"); i.src = thumb(c, 120); i.className = ""; } } catch (e) {}
-  let d = {};
-  try { d = (await getDoc(doc(db, "users", user.uid))).data() || {}; } catch (e) {}
+  let d = {}, ok = false;
+  try { d = (await getDoc(doc(db, "users", user.uid))).data() || {}; ok = true; } catch (e) {}
   const url = d.profilePic || "";
   try { if (url) sessionStorage.setItem("m4_pp", url); else sessionStorage.removeItem("m4_pp"); } catch (e) {}
   const i = $("avImg");
@@ -825,6 +868,7 @@ async function loadAvatar(user) {
     PH[k] = url; savePH(); paintPhotos();
     if (url) setDoc(doc(db, "artistProfiles", k), { name: nm, photo: url, uid: user.uid, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
   }
+  if (ok && !url) showGate(user, d);
 }
 
 /* ── auth + analytics record ── */
