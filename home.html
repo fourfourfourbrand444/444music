@@ -179,13 +179,13 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .bga{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .gt{height:84px;border-radius:14px;padding:12px;text-align:left;font-size:17px;font-weight:700;color:#fff;overflow:hidden;line-height:1.15}
 .shm{position:fixed;inset:0;z-index:5200;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px}.shm.open{display:flex}
-.shc{width:100%;max-width:380px;background:var(--s1);border-radius:22px;padding:14px}
-.shc img{width:100%;max-height:60svh;object-fit:contain;border-radius:14px;background:#000;display:block}
+.shc{width:100%;max-width:430px;background:var(--s1);border-radius:22px;padding:14px}
+.shc img{width:100%;max-height:70svh;object-fit:contain;border-radius:14px;background:#000;display:block}
 .shb{display:flex;gap:8px;margin-top:12px}
 .shb button{flex:1;height:44px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:700}.shb .pri{background:var(--acc);color:#000}
 .shl{text-align:center;color:var(--t2);padding:60px 10px;font-size:14px;word-break:break-all}
 .shc.ld .shb{display:none}
-.shw{aspect-ratio:9/16;max-height:64svh;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
+.shw{aspect-ratio:4/5;display:grid;place-content:center;justify-items:center;gap:14px;border-radius:14px;background:var(--s2);color:var(--t2);font-size:14px}
 .spin{width:42px;height:42px;border:4px solid var(--fill);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -586,56 +586,85 @@ async function ensurePhoto(a) {
 const shareUrl = a => location.origin + location.pathname + "?artist=" + encodeURIComponent(a.name);
 const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); setTimeout(() => r(null), 7000); i.src = src; });
 let logoP = null;
-const LOGO = () => logoP || (logoP = loadImg("https://www.444musicdistro.com/black.png").then(lg => {
-  if (!lg) return null;
-  const h = 44, w = Math.round(lg.width * h / lg.height), t = document.createElement("canvas"); t.width = w; t.height = h;
-  const q = t.getContext("2d"); q.drawImage(lg, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = "#fff"; q.fillRect(0, 0, w, h);
-  return t;
-}));
+const LOGO = () => logoP || (logoP = loadImg("https://www.444musicdistro.com/black.png"));
 LOGO();
+const tint = (img, h, col) => {
+  const w = Math.round(img.width * h / img.height), t = document.createElement("canvas"); t.width = w; t.height = h;
+  const q = t.getContext("2d"); q.drawImage(img, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, w, h);
+  return t;
+};
+const fitImg = (c, im, x, y, w, h) => { const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s; c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+// soft blurred copy of the artist photo (uses the canvas blur filter where available, otherwise shrink-and-stretch)
+function blurBg(im, w, h) {
+  const mk = (a, b) => { const k = document.createElement("canvas"); k.width = a; k.height = b; const z = k.getContext("2d"); z.imageSmoothingQuality = "high"; return [k, z]; };
+  const [t, q] = mk(w, h); fitImg(q, im, 0, 0, w, h);
+  if (typeof q.filter === "string") { const [u, z] = mk(w, h); z.filter = "blur(34px) saturate(1.5)"; z.drawImage(t, -60, -60, w + 120, h + 120); return u; }
+  let cur = t, cw = w, ch = h;
+  for (let i = 0; i < 2; i++) { cw = Math.ceil(cw / 4); ch = Math.ceil(ch / 4); const [n, z] = mk(cw, ch); z.drawImage(cur, 0, 0, cw, ch); cur = n; }
+  for (let i = 0; i < 2; i++) { cw *= 4; ch *= 4; const [n, z] = mk(cw, ch); z.drawImage(cur, 0, 0, cw, ch); cur = n; }
+  return cur;
+}
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function spark(c, x, y, rx, ry) { c.beginPath(); c.moveTo(x, y - ry); c.quadraticCurveTo(x, y, x + rx, y); c.quadraticCurveTo(x, y, x, y + ry); c.quadraticCurveTo(x, y, x - rx, y); c.quadraticCurveTo(x, y, x, y - ry); c.closePath(); }
 async function makeCard(a) {
-  const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const c = cv.getContext("2d");
+  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d"); c.imageSmoothingQuality = "high";
   const F = '"Impact","Haettenschweiler","Arial Narrow Bold","SF Pro Display","Inter",Arial,sans-serif', S = '"SF Pro Display","Inter",Helvetica,Arial,sans-serif';
   const [ph, lg] = await Promise.all([loadImg(thumb(a.photo, 700, "jpg")).then(i => i || loadImg(a.photo)), LOGO()]);
   const plays = a.songs.reduce((x, s) => x + (s.views || 0), 0);
+  // background: the artist's own photo, blurred and tinted purple
   const bg = c.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#1b1046"); bg.addColorStop(.5, "#2a1a6e"); bg.addColorStop(1, "#0d0726");
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  const blur = ph ? blurBg(ph, W / 2, H / 2) : null;
+  if (blur) c.drawImage(blur, 0, 0, W, H);
+  const tn = c.createLinearGradient(0, 0, 0, H);
+  tn.addColorStop(0, "rgba(46,26,128,.55)"); tn.addColorStop(1, "rgba(10,6,42,.78)");
+  c.fillStyle = tn; c.fillRect(0, 0, W, H);
   const glow = (x, y, r, rgb, al) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(" + rgb + "," + al + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); };
-  glow(540, 420, 780, "120,90,255", .55); glow(160, 1500, 640, "60,110,255", .35); glow(920, 1760, 540, "200,120,255", .25);
+  glow(540, 260, 720, "130,100,255", .45); glow(120, 1150, 560, "60,110,255", .3); glow(980, 1250, 480, "200,120,255", .25);
   const star = (x, y, r) => {
     const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, "#fff"); g.addColorStop(.35, "#cfe0ff"); g.addColorStop(.7, "#7f8cff"); g.addColorStop(1, "#8a5cff");
     c.save(); c.shadowColor = "rgba(150,170,255,.9)"; c.shadowBlur = r * .5; c.fillStyle = g; spark(c, x, y, r * .62, r); c.fill(); c.restore();
   };
-  c.textAlign = "center"; c.fillStyle = "#b9a8ff"; c.font = "italic 800 62px " + S; c.fillText("ARTIST SPOTLIGHT", W / 2, 300);
-  const bx = 130, by = 400, bw = 690, bh = 1120;
-  rr(c, bx, by, bw, bh, 64); c.fillStyle = "#0a0a0d"; c.fill();
+  c.textAlign = "center"; c.fillStyle = "#c9bcff"; c.font = "italic 800 54px " + S; c.fillText("ARTIST SPOTLIGHT", W / 2, 112);
+  // glass card
+  const bx = 95, by = 165, bw = 740, bh = 1010, rad = 62;
+  c.save(); rr(c, bx, by, bw, bh, rad); c.clip();
+  if (blur) c.drawImage(blur, 0, 0, W, H); else { c.fillStyle = "#1a1340"; c.fillRect(bx, by, bw, bh); }
+  c.fillStyle = "rgba(8,6,22,.64)"; c.fillRect(bx, by, bw, bh);
+  const dk = c.createLinearGradient(0, by + 560, 0, by + bh); dk.addColorStop(0, "rgba(6,4,18,0)"); dk.addColorStop(1, "rgba(6,4,18,.55)");
+  c.fillStyle = dk; c.fillRect(bx, by + 560, bw, bh - 560);
+  const hl = c.createLinearGradient(bx, by, bx + bw, by + bh);
+  hl.addColorStop(0, "rgba(255,255,255,.18)"); hl.addColorStop(.4, "rgba(255,255,255,.03)"); hl.addColorStop(1, "rgba(255,255,255,.08)");
+  c.fillStyle = hl; c.fillRect(bx, by, bw, bh);
   let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  c.save(); rr(c, bx, by, bw, bh, 64); c.clip();
-  for (let i = 0; i < 260; i++) { c.globalAlpha = .12 + rnd() * .5; c.fillStyle = rnd() > .5 ? "#e8c27a" : "#fff"; c.fillRect(bx + rnd() * bw, by + rnd() * bh, 1 + rnd() * 2.2, 1 + rnd() * 2.2); }
+  for (let i = 0; i < 240; i++) { c.globalAlpha = .1 + rnd() * .45; c.fillStyle = rnd() > .5 ? "#e8c27a" : "#fff"; c.fillRect(bx + rnd() * bw, by + rnd() * bh, 1 + rnd() * 2.2, 1 + rnd() * 2.2); }
   c.restore(); c.globalAlpha = 1;
-  const sx = bx + bw + 14, sw = 120;
+  rr(c, bx + 1, by + 1, bw - 2, bh - 2, rad); c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 2; c.stroke();
+  // side strip with the 444Music icon
+  const sx = bx + bw, sw = 150;
   const sg = c.createLinearGradient(0, by, 0, by + bh);
   sg.addColorStop(0, "#a999ff"); sg.addColorStop(.45, "#6f8cff"); sg.addColorStop(1, "#e9bd6c");
-  rr(c, sx, by, sw, bh, 56); c.fillStyle = sg; c.fill();
-  c.save(); c.fillStyle = "#14102e"; c.textAlign = "left"; c.translate(sx + 28, by + 80); c.rotate(Math.PI / 2);
-  c.font = "800 58px " + F; c.fillText("444MUSIC " + new Date().getFullYear(), 0, 0);
-  c.font = "700 28px " + S; c.globalAlpha = .8; c.fillText("FEATURED ARTIST", 0, -62);
+  rr(c, sx, by, sw, bh, rad); c.fillStyle = sg; c.fill();
+  if (lg) { const ic = tint(lg, 70, "#14102e"); c.drawImage(ic, sx + (sw - ic.width) / 2, by + 46); }
+  c.save(); c.fillStyle = "#14102e"; c.textAlign = "left"; c.translate(sx + 40, by + 175); c.rotate(Math.PI / 2);
+  c.font = "800 66px " + F; c.fillText("444MUSIC", 0, 0);
+  c.font = "700 28px " + S; c.globalAlpha = .8; c.fillText("FEATURED ARTIST", 0, -72);
   c.restore(); c.globalAlpha = 1;
-  const cx = bx + 360, cy = by + 330, R = 255;
+  // photo
+  const cx = bx + bw / 2, cy = by + 300, R = 255;
   const rg = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
   rg.addColorStop(0, "#fff"); rg.addColorStop(.5, "#8d8d96"); rg.addColorStop(1, "#f2f2f6");
-  c.beginPath(); c.arc(cx, cy, R + 10, 0, 7); c.fillStyle = rg; c.fill();
+  c.save(); c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 40; c.beginPath(); c.arc(cx, cy, R + 10, 0, 7); c.fillStyle = rg; c.fill(); c.restore();
   c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
   c.fillStyle = "#1a1a22"; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  if (ph) { const s = Math.max(2 * R / ph.width, 2 * R / ph.height), dw = ph.width * s, dh = ph.height * s; c.drawImage(ph, cx - dw / 2, cy - dh / 2, dw, dh); }
+  if (ph) fitImg(c, ph, cx - R, cy - R, 2 * R, 2 * R);
   else { c.fillStyle = "#fff"; c.globalAlpha = .2; c.textAlign = "center"; c.font = "800 320px " + S; c.fillText((a.name[0] || "?").toUpperCase(), cx, cy + 115); c.globalAlpha = 1; }
   c.restore();
-  const nx = bx + 60, mw = bw - 120;
+  // name
+  const nx = bx + 55, mw = bw - 110;
   c.textAlign = "left"; c.fillStyle = "#fff";
   const fit = t => { let s = 150; c.font = "800 " + s + "px " + F; while (c.measureText(t).width > mw && s > 60) { s -= 4; c.font = "800 " + s + "px " + F; } return s; };
   let size = fit(a.name), lines = [a.name];
@@ -644,19 +673,21 @@ async function makeCard(a) {
     lines = [w.slice(0, mid).join(" "), w.slice(mid).join(" ")]; size = Math.min(...lines.map(fit));
   }
   c.font = "800 " + size + "px " + F;
-  const y0 = lines.length === 1 ? 1150 : 1085;
+  const y0 = lines.length === 1 ? 885 : 830;
   lines.forEach((l, i) => c.fillText(l, nx, y0 + i * size * .95, mw));
-  c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = 2; c.beginPath(); c.moveTo(nx, 1265); c.lineTo(bx + bw - 60, 1265); c.stroke();
-  c.font = "700 26px " + S; c.fillStyle = "#c9c9d6"; c.fillText("STREAMS", nx, 1318); c.fillText("SONGS", nx + 300, 1318);
-  c.font = "800 84px " + F; c.fillStyle = "#fff"; c.fillText(fmt(plays), nx, 1408, 280); c.fillText(String(a.songs.length), nx + 300, 1408, 280);
-  star(118, 720, 120); star(700, 420, 92); star(850, 1480, 125);
-  [[230, 330, 34], [940, 270, 30], [120, 1180, 42], [975, 1010, 34], [300, 1650, 28], [800, 1570, 30]].forEach(s => star(s[0], s[1], s[2]));
-  c.textAlign = "center"; c.fillStyle = "#fff"; c.font = "700 40px " + S;
-  const pt = "Follow on 444Music", pw = c.measureText(pt).width + 90;
-  c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, (W - pw) / 2, 1610, pw, 84, 42); c.stroke(); c.fillText(pt, W / 2, 1664);
-  if (lg) c.drawImage(lg, (W - lg.width) / 2, 1760);
-  else { c.font = "800 36px " + S; c.fillText("444MUSIC", W / 2, 1798); }
-  return new Promise(r => cv.toBlob(r, "image/jpeg", .9));
+  c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 2; c.beginPath(); c.moveTo(nx, 950); c.lineTo(bx + bw - 55, 950); c.stroke();
+  c.font = "700 24px " + S; c.fillStyle = "#d6d6e4"; c.fillText("STREAMS", nx, 996); c.fillText("SONGS", nx + 310, 996);
+  c.font = "800 80px " + F; c.fillStyle = "#fff"; c.fillText(fmt(plays), nx, 1080, 290); c.fillText(String(a.songs.length), nx + 310, 1080, 290);
+  c.font = "800 20px " + S; const tg = "ON 444MUSIC", tw = c.measureText(tg).width + 32;
+  rr(c, nx + 310, 1100, tw, 36, 18); c.fillStyle = "#fff"; c.fill(); c.fillStyle = "#14102e"; c.fillText(tg, nx + 326, 1125);
+  // sparkles
+  star(72, 520, 108); star(720, 170, 84); star(sx + sw - 28, by + bh - 24, 112);
+  [[200, 120, 30], [1000, 110, 28], [58, 960, 38], [1012, 770, 32], [150, 1270, 26], [930, 1280, 30]].forEach(s => star(s[0], s[1], s[2]));
+  // follow pill
+  c.textAlign = "center"; c.fillStyle = "#fff"; c.font = "700 36px " + S;
+  const pt = "Follow on 444Music", pw = c.measureText(pt).width + 84;
+  c.strokeStyle = "#fff"; c.lineWidth = 3; rr(c, (W - pw) / 2, 1222, pw, 72, 36); c.stroke(); c.fillText(pt, W / 2, 1270);
+  return new Promise(r => cv.toBlob(r, "image/jpeg", .92));
 }
 // cards are built in the background as soon as an artist page opens, so Share is instant
 const CARDS = new Map();
