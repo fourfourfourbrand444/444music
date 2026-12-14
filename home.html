@@ -177,7 +177,9 @@ footer{text-align:center;color:var(--t2);font-size:12.5px;padding:28px 16px 6px}
 .ac b{display:block;margin-top:8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px}
 .bga{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.gt{height:84px;border-radius:14px;padding:12px;text-align:left;font-size:17px;font-weight:700;color:#fff;overflow:hidden;line-height:1.15}
+.gt{position:relative;isolation:isolate;height:112px;border-radius:14px;overflow:hidden;background:var(--c);text-align:left;padding:0;display:block}
+.gt img{position:absolute;right:0;bottom:0;width:68%;height:100%;object-fit:cover;object-position:50% 18%;mix-blend-mode:luminosity;filter:contrast(1.08) brightness(1.08);-webkit-mask-image:linear-gradient(to left,#000 55%,transparent);mask-image:linear-gradient(to left,#000 55%,transparent);z-index:0}
+.gt span{position:absolute;left:13px;right:13px;bottom:11px;z-index:1;font-size:17px;font-weight:700;color:#fff;line-height:1.1;text-shadow:0 1px 8px rgba(0,0,0,.25)}
 .shm{position:fixed;inset:0;z-index:5200;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px}.shm.open{display:flex}
 .shc{width:100%;max-width:430px;background:var(--s1);border-radius:22px;padding:14px}
 .shc img{width:100%;max-height:70svh;object-fit:contain;border-radius:14px;background:#000;display:block}
@@ -403,6 +405,7 @@ function renderFY() {
   renderBanner(); paintPhotos(); hydratePhotos();
 }
 // extra Spotify-style shelves so the home feed scrolls longer
+const BR = ["#ff2d55", "#8fbf00", "#5b7fe8", "#9b7be6", "#14c26e", "#00aeb5", "#e6b400", "#f2578b", "#a63fd6", "#ff7a1a", "#2fa8e0", "#c24bb0"];
 function moreShelves(sec, hs, GN) {
   let h = "";
   const mx = PL.slice(GN);
@@ -417,7 +420,10 @@ function moreShelves(sec, hs, GN) {
   ge.slice(0, 4).forEach(([g, l], i) => { const v = byViews(l).slice(0, 15), k = "g" + i; reg(k, v); h += sec(g, hs(v.map((s, j) => songCard(s, j, k)).join(""))); });
   const fr = NEW.slice(15, 40);
   if (fr.length >= 4) { reg("fr", fr); h += sec("Fresh Off the Press", hs(fr.map((s, i) => songCard(s, i, "fr")).join(""))); }
-  if (ge.length) h += sec("Browse All", `<div class="bga">${ge.slice(0, 12).map(([g], i) => `<button class="gt" style="background:linear-gradient(135deg,${PAL[i % PAL.length][0]},${PAL[i % PAL.length][1]})" data-gen="${esc(g)}">${esc(g)}</button>`).join("")}</div>`);
+  const used = new Set(), phOf = x => PH[akey(x.artist || "")] || x.artistPhoto || "";
+  const pick = l => { const s = l.find(x => phOf(x) && !used.has(x.artist)) || l.find(x => phOf(x)) || l.find(x => x.artwork) || {}; used.add(s.artist); return { ak: akey(s.artist || ""), src: phOf(s) || s.artwork || "" }; };
+  const tiles = [["hot", "Trending Now", pick(byViews(TOP))], ["new", "New Releases", pick(NEW)], ...ge.slice(0, 18).map(([g, l]) => [g, g, pick(byViews(l))])];
+  h += sec("Browse All", `<div class="bga">${tiles.map(([k, label, im], i) => `<button class="gt" style="--c:${BR[i % BR.length]}" data-gen="${esc(k)}">${im.src ? `<img loading="lazy" decoding="async" data-ak="${esc(im.ak)}" src="${esc(thumb(im.src, 360))}"${dor(im.src, 360)} alt="" onerror="this.remove()">` : ""}<span>${esc(label)}</span></button>`).join("")}</div>`);
   return h;
 }
 function renderTR() {
@@ -556,6 +562,7 @@ let PH = {};
 try { const c = JSON.parse(sessionStorage.getItem("m4_ph")); if (c && Date.now() - c.t < 6e5) PH = c.m; } catch (e) {}
 const savePH = () => { try { sessionStorage.setItem("m4_ph", JSON.stringify({ t: Date.now(), m: PH })); } catch (e) {} };
 function paintPhotos() {
+  document.querySelectorAll(".gt img[data-ak]").forEach(im => { const u = PH[im.dataset.ak]; if (!u) return; const s = thumb(u, 360); im.dataset.o = u; if (im.getAttribute("src") !== s) im.src = s; });
   document.querySelectorAll(".avl[data-ak]").forEach(el => {
     const u = PH[el.dataset.ak]; if (!u) return;
     const src = thumb(u, el.classList.contains("big") ? 480 : 240);
