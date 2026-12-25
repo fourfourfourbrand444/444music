@@ -1366,7 +1366,30 @@ function partnerBoxHtml(item) {
     ${can ? `<div class="avvo-actions"><button class="avvo-btn primary" data-partner="send" data-id="${item.id}" data-artist="${escHtml(nm)}" data-title="${escHtml(tt)}">${st ? 'Retry Partner' : 'Send to Partner'}</button><button class="avvo-btn" data-partner="allot" data-id="${item.id}" data-artist="${escHtml(nm)}" data-title="${escHtml(tt)}">Send to Allot Lines</button></div>` : ''}
   </div>`;
 }
+function addAAMusic(root) {
+  const allot = root.querySelector('[data-partner="allot"]');
+  if (allot && !root.querySelector('[data-partner="aamusic"]')) {
+    const b = allot.cloneNode(true);
+    b.dataset.partner = 'aamusic';
+    b.textContent = 'Send to A&A';
+    allot.after(b);
+  }
+  return root;
+}
 
+async function sendToAAMusic(btn) {
+  if (!confirm(`Send "${btn.dataset.title}" by ${btn.dataset.artist} to A&A Music?`)) return false;
+  const token = await getAdminToken();
+  if (!token) return false;
+  const res = await fetch(`${BACKEND_URL}/api/aamusic-send/${encodeURIComponent(btn.dataset.id)}/send`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
+  toast('success', data.autoSubmit ? 'Started (will submit).' : 'Started (test: stops on Review).');
+  return true;
+}
 function watchPartner(item, card, wire, resume) {
   const slot = card.querySelector('.partner-slot');
   if (!slot) return;
@@ -2576,11 +2599,15 @@ toast('success', 'Started. Watch the progress bar on the card.');
 
   wireAvvo(card);
     if (item.avvoSendState === 'sending') watchAvvo(item, card, wireAvvo, true);
-    const wirePartner = (root) => root.querySelectorAll('[data-partner]').forEach((btn) => {
+    const wirePartner = (root) => addAAMusic(root).querySelectorAll('[data-partner]').forEach((btn) => {
       btn.addEventListener('click', async function() {
         const label = this.textContent;
         this.disabled = true;
         try {
+                    if (this.dataset.partner === 'aamusic') {
+            if (await sendToAAMusic(this)) watchPartner(item, card, wirePartner, false);
+            return;
+          }
           const isAllot = this.dataset.partner === 'allot';
           const chk = isAllot ? allotDateCheck(item) : partnerDateCheck(item);
           let msg = `Send "${this.dataset.title}" by ${this.dataset.artist} to ${isAllot ? 'Allot Lines' : 'the partner'}?`;
@@ -2669,7 +2696,7 @@ function sentChipsHtml(item, key) {
   const sent = [];
   if (item.avvoSendState === 'sent' || item.avvoReleaseId) sent.push('AVVO');
   if (['submitted', 'draft_ready'].includes(pu.status)) {
-    const nm = pu.partner === 'allotlines' ? 'Allot' : 'Wise';
+    const nm = pu.partner === 'aamusic' ? 'A&A' : pu.partner === 'allotlines' ? 'Allot' : 'Wise';
     sent.push(pu.status === 'draft_ready' ? nm + ' (draft)' : nm);
   }
   if (sent.length) {
